@@ -1,0 +1,201 @@
+<template>
+  <div ref="screenRoot" class="cockpit-root">
+    <div class="screen-viewport">
+      <div
+        class="screen-canvas"
+        :style="{ transform: `translate(${offsetX}px, ${offsetY}px) scale(${scale})` }"
+      >
+        <header class="screen-header">
+          <div class="header-side">
+            <div class="side-item">
+              <span class="side-label">SYSTEM STATUS</span>
+              <span class="side-value"><i class="status-dot" />运行正常</span>
+            </div>
+            <div class="side-item">
+              <span class="side-label">DATA LATENCY</span>
+              <span class="side-value">0.8 s</span>
+            </div>
+          </div>
+
+          <div class="header-center">
+            <h1 class="header-title">智能制造数字孪生监控中心</h1>
+            <div class="header-subtitle">Smart Manufacturing · Digital Twin Command Center</div>
+          </div>
+
+          <div class="header-side right">
+            <div class="side-item">
+              <span class="side-label">DATE</span>
+              <span class="side-value">{{ dateText }}</span>
+            </div>
+            <div class="side-item">
+              <span class="side-label">TIME</span>
+              <span class="side-value">{{ timeText }}</span>
+            </div>
+          </div>
+        </header>
+
+        <main class="screen-body">
+          <aside class="screen-column">
+            <PanelBox class="panel-metrics" title="核心生产指标" en="Key Metrics" code="01 / KPI">
+              <div class="metric-grid">
+                <div v-for="metric in data.metrics" :key="metric.label" class="metric-card">
+                  <span class="metric-label">{{ metric.label }}</span>
+                  <span class="metric-value">{{ formatMetric(metric) }}<small>{{ metric.unit }}</small></span>
+                  <span class="metric-trend" :class="metric.direction">
+                    {{ metric.direction === 'up' ? '▲' : '▼' }} {{ metric.change }} 较昨日
+                  </span>
+                </div>
+              </div>
+            </PanelBox>
+
+            <PanelBox class="panel-trend" title="24 小时产能趋势" en="Output Trend" code="02 / TREND">
+              <EChart :option="trendOption" />
+            </PanelBox>
+
+            <PanelBox class="panel-workshop" title="各车间产量分布" en="Workshop Output" code="03 / UNIT">
+              <EChart :option="workshopOption" />
+            </PanelBox>
+
+            <PanelBox class="panel-rank" title="产线效率排行" en="Line Efficiency" code="04 / RANK">
+              <div class="rank-list">
+                <div v-for="(item, index) in data.rank" :key="item.name" class="rank-item">
+                  <span class="rank-index">{{ String(index + 1).padStart(2, '0') }}</span>
+                  <span class="rank-name">{{ item.name }}</span>
+                  <div class="rank-track"><div class="rank-fill" :style="{ width: `${item.value}%` }" /></div>
+                  <span class="rank-value">{{ item.value.toFixed(0) }}%</span>
+                </div>
+              </div>
+            </PanelBox>
+          </aside>
+
+          <section class="screen-center">
+            <div class="stage-wrap">
+              <ThreeScene />
+              <div class="stage-hud">
+                <div class="stage-caption">
+                  <div class="caption-title">全球产线数字孪生 · 实时态势</div>
+                  <div class="caption-sub">GLOBAL PRODUCTION NETWORK / LIVE OVERVIEW</div>
+                </div>
+                <div class="stage-metrics">
+                  <div v-for="stat in data.stageStats" :key="stat.label" class="stage-metric">
+                    <div class="num">{{ stat.value }}</div>
+                    <div class="label">{{ stat.label }}</div>
+                  </div>
+                </div>
+                <div class="stage-legend">
+                  <span><i class="legend-dot" style="background: #2ce3ff; box-shadow: 0 0 8px #2ce3ff" />运行节点</span>
+                  <span><i class="legend-dot" style="background: #ffb547; box-shadow: 0 0 8px #ffb547" />重点监控</span>
+                  <span><i class="legend-dot" style="background: #3d7dff; box-shadow: 0 0 8px #3d7dff" />数据链路</span>
+                </div>
+                <div class="stage-tip">移动鼠标切换视角 · 数据每 2.6 秒刷新</div>
+              </div>
+            </div>
+
+            <div class="ticker">
+              <span class="ticker-label">实时播报</span>
+              <div class="ticker-viewport">
+                <div class="ticker-track">
+                  <template v-for="copy in 2" :key="copy">
+                    <span v-for="(item, index) in data.ticker" :key="`${copy}-${index}`" v-html="item" />
+                  </template>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <aside class="screen-column">
+            <PanelBox class="panel-energy" title="能源消耗结构" en="Energy Mix" code="05 / ENERGY">
+              <EChart :option="energyOption" />
+            </PanelBox>
+            <PanelBox class="panel-radar" title="设备健康度评估" en="Equipment Health" code="06 / HEALTH">
+              <EChart :option="radarOption" />
+            </PanelBox>
+            <PanelBox class="panel-alert" title="实时告警事件" en="Live Alerts" code="07 / ALERT">
+              <div class="alert-list">
+                <div v-for="(alert, index) in data.alerts" :key="`${alert.time}-${index}`" class="alert-item" :class="alert.level">
+                  <span class="alert-time">{{ alert.time }}</span>
+                  <span class="alert-text">{{ alert.text }}</span>
+                  <span class="alert-level">{{ levelLabel(alert.level) }}</span>
+                </div>
+              </div>
+            </PanelBox>
+          </aside>
+        </main>
+
+        <footer class="screen-footer">
+          <span>INDUSTRIAL IOT PLATFORM · V2.4.0</span>
+          <span>数据来源：MES / SCADA / WMS / EMS</span>
+          <span>© 2026 SMART FACTORY · ALL RIGHTS RESERVED</span>
+        </footer>
+      </div>
+    </div>
+
+    <button class="fullscreen-toggle" :title="isFullscreen ? '退出全屏' : '全屏展示'" @click="toggleFullscreen">
+      <IconFullscreen v-if="!isFullscreen" />
+      <IconFullscreenExit v-else />
+      <span>{{ isFullscreen ? '退出全屏' : '全屏展示' }}</span>
+    </button>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { IconFullscreen, IconFullscreenExit } from '@arco-design/web-vue/es/icon'
+import PanelBox from '@/components/PanelBox.vue'
+import EChart from '@/components/EChart.vue'
+import ThreeScene from '@/components/ThreeScene.vue'
+import { useScreenScale } from '@/composables/useScreenScale'
+import { useDashboardData } from '@/composables/useDashboardData'
+import type { Metric } from '@/composables/useDashboardData'
+import { buildEnergyOption, buildRadarOption, buildTrendOption, buildWorkshopOption } from '@/utils/chartOptions'
+
+const screenRoot = ref<HTMLElement | null>(null)
+const isFullscreen = ref(false)
+
+const { scale, offsetX, offsetY } = useScreenScale(screenRoot, 1920, 1080)
+const { data, now } = useDashboardData()
+
+const dateText = computed(() => {
+  const value = now.value
+  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
+})
+const timeText = computed(() => now.value.toLocaleTimeString('zh-CN', { hour12: false }))
+
+const trendOption = computed(() => buildTrendOption(data.trendHours, data.trendActual, data.trendPlan))
+const workshopOption = computed(() => buildWorkshopOption(data.workshops, data.workshopValues))
+const energyOption = computed(() => buildEnergyOption(data.energy))
+const radarOption = computed(() => buildRadarOption(data.radar))
+
+function formatMetric(metric: Metric): string {
+  if (metric.unit === '%') return metric.value.toFixed(1)
+  return Math.round(metric.value).toLocaleString('zh-CN')
+}
+
+function levelLabel(level: 'info' | 'warn' | 'danger'): string {
+  return level === 'danger' ? '严重' : level === 'warn' ? '警告' : '通知'
+}
+
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen()
+    } else {
+      await screenRoot.value?.requestFullscreen()
+    }
+  } catch {
+    // 浏览器拒绝全屏时静默处理
+  }
+}
+
+function onFullscreenChange() {
+  isFullscreen.value = document.fullscreenElement === screenRoot.value
+}
+
+onMounted(() => document.addEventListener('fullscreenchange', onFullscreenChange))
+onBeforeUnmount(() => {
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
+  if (document.fullscreenElement === screenRoot.value) {
+    document.exitFullscreen().catch(() => {})
+  }
+})
+</script>
