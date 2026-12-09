@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 200 160" width="100%" role="img" xmlns="http://www.w3.org/2000/svg">
+  <title>智造脉搏 · 极简 Z 脉图形标</title>
+  <desc>蓝色 Z 字与白色心电波形叠合，青白绿三色脉冲节点，透明背景。</desc>
+  <!-- Z 字：加粗线条、占满画布，避免小尺寸下发虚 -->
+  <polyline points="30,24 170,24 30,136 170,136" fill="none" stroke="#2ce3ff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 心电波形：贯穿中部，起伏拉开以便小尺寸仍可辨 -->
+  <polyline points="12,80 50,80 66,48 92,124 122,38 148,102 164,78 188,78" fill="none" stroke="#f2fbff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 脉冲节点：青 / 白 / 绿 -->
+  <circle cx="66" cy="48" r="5.5" fill="#2ce3ff"/>
+  <circle cx="122" cy="38" r="6.5" fill="#f2fbff"/>
+  <circle cx="164" cy="78" r="5.5" fill="#36e0a8"/>
+</svg>

@@ -18,8 +18,8 @@
           </div>
 
           <div class="header-center">
-            <h1 class="header-title">智能制造数字孪生监控中心</h1>
-            <div class="header-subtitle">Smart Manufacturing · Digital Twin Command Center</div>
+            <h1 class="header-title">智造脉搏</h1>
+            <div class="header-subtitle">SMART PULSE · DIGITAL TWIN COCKPIT</div>
           </div>
 
           <div class="header-side right">
@@ -140,6 +140,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { IconFullscreen, IconFullscreenExit } from '@arco-design/web-vue/es/icon'
 import PanelBox from '@/components/PanelBox.vue'
 import EChart from '@/components/EChart.vue'
@@ -148,6 +149,13 @@ import { useScreenScale } from '@/composables/useScreenScale'
 import { useDashboardData } from '@/composables/useDashboardData'
 import type { Metric } from '@/composables/useDashboardData'
 import { buildEnergyOption, buildRadarOption, buildTrendOption, buildWorkshopOption } from '@/utils/chartOptions'
+import { isCockpitActive } from '@/composables/useAppBackground'
+import { ensureCockpitReturnPath, takeCockpitReturnPath } from '@/composables/useCockpitReturn'
+
+const router = useRouter()
+
+// 在 setup 阶段标记驾驶舱：子组件（EChart / ThreeScene）挂载时即可读到固定深色主题
+isCockpitActive.value = true
 
 const screenRoot = ref<HTMLElement | null>(null)
 const isFullscreen = ref(false)
@@ -180,6 +188,8 @@ async function toggleFullscreen() {
     if (document.fullscreenElement) {
       await document.exitFullscreen()
     } else {
+      // 从驾驶舱内点全屏时，用浏览器历史兜底记录来源页
+      ensureCockpitReturnPath()
       await screenRoot.value?.requestFullscreen()
     }
   } catch {
@@ -188,11 +198,17 @@ async function toggleFullscreen() {
 }
 
 function onFullscreenChange() {
+  const wasFullscreen = isFullscreen.value
   isFullscreen.value = document.fullscreenElement === screenRoot.value
+  // 退出全屏（按钮或 Esc）后回到进入前的页面
+  if (wasFullscreen && !isFullscreen.value) {
+    router.push(takeCockpitReturnPath())
+  }
 }
 
 onMounted(() => document.addEventListener('fullscreenchange', onFullscreenChange))
 onBeforeUnmount(() => {
+  isCockpitActive.value = false
   document.removeEventListener('fullscreenchange', onFullscreenChange)
   if (document.fullscreenElement === screenRoot.value) {
     document.exitFullscreen().catch(() => {})

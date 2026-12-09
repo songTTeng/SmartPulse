@@ -1,7 +1,20 @@
 :root {
   --bg-deep: #030a14;
-  --bg-panel: rgba(8, 26, 46, 0.72);
+  /* 背景色配置派生变量：全部由 useAppBackground 动态写入，此处为首屏兜底值 */
+  --bg-panel: #111721;
+  --bg-glow: #2e343c;
   --bg-panel-solid: #07182c;
+  /* 侧边栏 / 顶栏 / 主内容区——整体大背景 */
+  --bg-sider-top: #07172f;
+  --bg-sider-bottom: #040d19;
+  --bg-main: #040c18;
+  --bg-header: rgba(7, 22, 44, 0.88);
+  --bg-glow-quiet: rgba(14, 48, 95, 0.22);
+  /* 面板 / 舞台 / 全屏按钮 */
+  --bg-panel-a: rgba(9, 29, 58, 0.86);
+  --bg-panel-b: rgba(5, 17, 33, 0.72);
+  --bg-stage: rgba(4, 12, 24, 0.32);
+  --bg-toggle: rgba(7, 22, 44, 0.85);
   --line: rgba(56, 148, 198, 0.26);
   --line-strong: rgba(64, 196, 255, 0.55);
   --cyan: #2ce3ff;
@@ -12,6 +25,16 @@
   --text: #d9ecff;
   --text-dim: #7fa3c4;
   --text-faint: #4e7192;
+  /* 侧边栏菜单专用变量（深色兜底，实际由 useAppBackground 按明暗写入） */
+  --menu-text: #e6f3ff;
+  --menu-text-dim: #a7c4de;
+  --menu-icon: #9db9d2;
+  --menu-hover-bg: rgba(56, 189, 248, 0.14);
+  --menu-hover-text: #ffffff;
+  --menu-active-bg: rgba(44, 227, 255, 0.2);
+  --menu-active-text: #ffffff;
+  --menu-active-bar: #2ce3ff;
+  --menu-open-text: #d9ecff;
   --font-num: 'DIN Alternate', 'Bahnschrift', 'Segoe UI', sans-serif;
 }
 
@@ -30,7 +53,9 @@ body,
 }
 
 body {
-  background: var(--bg-deep);
+  background:
+    radial-gradient(ellipse 90% 70% at 50% -10%, var(--bg-glow), transparent 62%),
+    var(--bg-deep);
   color: var(--text);
   font-family: 'Microsoft YaHei', 'PingFang SC', 'Segoe UI', sans-serif;
   font-size: 14px;
@@ -96,42 +121,111 @@ button {
 /* ============ 主布局（Arco Layout） ============ */
 .app-layout {
   height: 100vh;
-  background: var(--bg-deep);
+  background:
+    radial-gradient(ellipse 80% 55% at 78% 0%, var(--bg-glow), transparent 58%),
+    var(--bg-deep);
 
   .app-sider {
-    background: linear-gradient(180deg, #071a2e, #040d18);
+    background: linear-gradient(180deg, var(--bg-sider-top), var(--bg-sider-bottom));
     border-right: 1px solid rgba(56, 148, 198, 0.2);
 
     .sider-logo {
       height: 64px;
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 0 20px;
+      justify-content: center;
+      padding: 0 12px;
       border-bottom: 1px solid rgba(56, 148, 198, 0.16);
       white-space: nowrap;
       overflow: hidden;
 
-      .sider-logo-mark {
-        flex: 0 0 22px;
-        width: 22px;
-        height: 22px;
-        border: 2px solid var(--cyan);
-        transform: rotate(45deg);
-        box-shadow: 0 0 12px rgba(44, 227, 255, 0.55);
+      // 展开态：完整版 Logo（图形标 + 品牌文字），按宽度铺满 220px 侧边栏
+      .sider-logo-mark.is-full {
+        width: 100%;
+        height: auto;
+        max-height: 56px;
+        object-fit: contain;
+        filter: drop-shadow(0 0 4px rgba(44, 227, 255, 0.35));
       }
-      .sider-logo-text {
-        font-size: 17px;
-        font-weight: 600;
-        letter-spacing: 2px;
-        color: #e9f8ff;
+
+      // 折叠态：只显示图形标，缩到 36px 保证四周留白
+      .sider-logo-mark:not(.is-full) {
+        width: 36px;
+        height: 36px;
+        object-fit: contain;
+        filter: drop-shadow(0 0 4px rgba(44, 227, 255, 0.5));
       }
     }
 
+    // 侧边栏折叠（宽度 64px）时去掉内边距，图标居中
+    &.arco-layout-sider-collapsed {
+      .sider-logo {
+        padding: 0;
+      }
+    }
+
+    // 菜单配色全部走自定义变量，不依赖 Arco 固定主题色，
+    // 这样切换任意背景色（深/浅/自定义）时菜单文字与高亮都能自动适配
     .sider-menu {
       margin-top: 12px;
       background: transparent;
       border: none;
+
+      // 统一覆盖 Arco 菜单项 / 分组头的默认灰块与固定文字色。
+      // 提高选择器权重（&.arco-menu + 具体类）确保压过组件库样式。
+      &.arco-menu {
+        .arco-menu-item,
+        .arco-menu-pop-header,
+        .arco-menu-inline-header {
+          background: transparent;
+          color: var(--menu-text);
+          // 父级分组（展开项）用略亮一档的颜色区分层级
+          &.arco-menu-inline-header {
+            color: var(--menu-open-text);
+          }
+          // 图标跟随文字，避免 Arco 默认的暗灰图标
+          .arco-icon,
+          .arco-menu-icon .arco-icon {
+            color: var(--menu-icon);
+          }
+          // hover：淡青底 + 提亮文字
+          &:not(.arco-menu-selected):hover {
+            background: var(--menu-hover-bg);
+            color: var(--menu-hover-text);
+            .arco-icon,
+            .arco-menu-icon .arco-icon {
+              color: var(--menu-hover-text);
+            }
+          }
+          // 选中：高亮背景 + 左侧竖条，任意主题色下都醒目
+          &.arco-menu-selected {
+            background: var(--menu-active-bg);
+            color: var(--menu-active-text);
+            font-weight: 600;
+            position: relative;
+            .arco-icon,
+            .arco-menu-icon .arco-icon {
+              color: var(--menu-active-text);
+            }
+            &::before {
+              content: '';
+              position: absolute;
+              left: 0;
+              top: 8px;
+              bottom: 8px;
+              width: 3px;
+              border-radius: 0 3px 3px 0;
+              background: var(--menu-active-bar);
+              box-shadow: 0 0 8px var(--menu-active-bar);
+            }
+          }
+        }
+
+        // 子菜单内层容器保持透明，避免深色底上叠出灰块
+        .arco-menu-inline-content {
+          background: transparent;
+        }
+      }
     }
 
     .sider-footer {
@@ -149,8 +243,8 @@ button {
   .app-main {
     min-width: 0;
     background:
-      radial-gradient(ellipse 60% 50% at 50% 0%, rgba(15, 68, 112, 0.22), transparent 70%),
-      #040c17;
+      radial-gradient(ellipse 60% 50% at 50% 0%, var(--bg-glow-quiet), transparent 70%),
+      var(--bg-main);
 
     .app-header {
       height: 64px;
@@ -158,7 +252,7 @@ button {
       align-items: center;
       gap: 18px;
       padding: 0 22px;
-      background: rgba(7, 24, 43, 0.85);
+      background: var(--bg-header);
       border-bottom: 1px solid rgba(56, 148, 198, 0.2);
 
       .header-collapse {
@@ -189,10 +283,13 @@ button {
           color: var(--text-faint);
         }
         .header-crumb-sep {
-          color: #33506b;
+          color: var(--text-dim);
+        }
+        .header-crumb-parent {
+          color: var(--text-dim);
         }
         .header-crumb-current {
-          color: #d9f3ff;
+          color: var(--text);
         }
       }
 
@@ -220,109 +317,10 @@ button {
   }
 }
 
-/* ============ 登录页 ============ */
-.login-page {
-  position: relative;
-  width: 100vw;
-  height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: #030a14;
-
-  .login-bg {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(ellipse 50% 55% at 50% 45%, rgba(16, 79, 128, 0.35), transparent 70%),
-      linear-gradient(rgba(58, 148, 200, 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(58, 148, 200, 0.05) 1px, transparent 1px);
-    background-size: 100% 100%, 48px 48px, 48px 48px;
-  }
-
-  .login-panel {
-    position: relative;
-    z-index: 1;
-    width: 420px;
-    padding: 42px 40px 26px;
-    background: linear-gradient(160deg, rgba(9, 32, 58, 0.92), rgba(5, 18, 34, 0.9));
-    border: 1px solid rgba(44, 227, 255, 0.28);
-    box-shadow: 0 0 60px rgba(10, 68, 110, 0.45), inset 0 0 40px rgba(12, 76, 122, 0.18);
-    clip-path: polygon(0 18px, 18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%);
-
-    .login-brand {
-      text-align: center;
-      margin-bottom: 34px;
-      .login-brand-mark {
-        display: inline-block;
-        width: 30px;
-        height: 30px;
-        border: 2px solid var(--cyan);
-        transform: rotate(45deg);
-        box-shadow: 0 0 16px rgba(44, 227, 255, 0.6);
-      }
-      .login-brand-title {
-        margin-top: 18px;
-        font-size: 24px;
-        font-weight: 600;
-        letter-spacing: 4px;
-        color: #e9f8ff;
-        text-shadow: 0 0 16px rgba(44, 227, 255, 0.4);
-      }
-      .login-brand-sub {
-        margin-top: 8px;
-        font-size: 10px;
-        letter-spacing: 2px;
-        color: #5c9bc0;
-      }
-    }
-
-    .login-form-wrap {
-      .login-form-title {
-        font-size: 18px;
-        color: #d9f3ff;
-        letter-spacing: 2px;
-        margin-bottom: 6px;
-      }
-      .login-form-tip {
-        font-size: 12px;
-        color: var(--text-faint);
-        margin-bottom: 24px;
-      }
-      .login-error {
-        margin-bottom: 16px;
-      }
-      .login-submit {
-        margin-top: 8px;
-        letter-spacing: 4px;
-        font-weight: 600;
-      }
-      .login-hint {
-        margin-top: 20px;
-        text-align: center;
-        font-size: 11px;
-        color: var(--text-faint);
-      }
-    }
-
-    .login-footer {
-      margin-top: 28px;
-      text-align: center;
-      font-size: 10px;
-      letter-spacing: 1px;
-      color: #33506b;
-    }
-  }
-}
+/* ============ 登录页样式已迁移至 views/LoginView.vue (scoped) ============ */
 
 /* ============ 首页 ============ */
 .home-page {
-  width: 100%;
-  height: 100%;
-  overflow: auto;
-  padding: 28px 32px;
-
   .home-hero {
     min-height: 260px;
     display: flex;
@@ -330,8 +328,8 @@ button {
     justify-content: space-between;
     padding: 36px 44px;
     background:
-      radial-gradient(ellipse 45% 90% at 85% 50%, rgba(16, 79, 128, 0.4), transparent 70%),
-      linear-gradient(120deg, rgba(9, 36, 64, 0.9), rgba(5, 18, 34, 0.75));
+      radial-gradient(ellipse 45% 90% at 85% 50%, var(--bg-glow), transparent 70%),
+      linear-gradient(120deg, var(--bg-panel), var(--bg-deep));
     border: 1px solid rgba(44, 227, 255, 0.22);
     box-shadow: inset 0 0 40px rgba(12, 76, 122, 0.16);
     clip-path: polygon(0 16px, 16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
@@ -347,7 +345,7 @@ button {
         font-size: 30px;
         font-weight: 600;
         letter-spacing: 3px;
-        color: #e9f8ff;
+        color: var(--text);
         text-shadow: 0 0 16px rgba(44, 227, 255, 0.35);
       }
       .home-desc {
@@ -400,7 +398,7 @@ button {
     margin-top: 20px;
 
     .home-card {
-      background: linear-gradient(150deg, rgba(9, 32, 58, 0.85), rgba(5, 18, 34, 0.8));
+      background: linear-gradient(150deg, var(--bg-panel), var(--bg-deep));
       border: 1px solid rgba(56, 148, 198, 0.22);
 
       .home-card-inner {
@@ -439,9 +437,276 @@ button {
     }
   }
 
+  .home-visual {
+    display: grid;
+    grid-template-columns: 1.15fr 1.25fr 1.1fr;
+    gap: 16px;
+    margin-top: 20px;
+
+    .visual-panel {
+      position: relative;
+      height: 296px;
+      padding: 16px 18px 14px;
+      overflow: hidden;
+      background: linear-gradient(150deg, var(--bg-panel), var(--bg-deep));
+      border: 1px solid rgba(56, 148, 198, 0.22);
+      clip-path: polygon(0 12px, 12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(44, 227, 255, 0.5), transparent);
+      }
+
+      .visual-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+
+        .visual-title {
+          font-size: 14px;
+          font-weight: 600;
+          letter-spacing: 1px;
+          color: var(--text);
+        }
+        .visual-en {
+          font-size: 9px;
+          letter-spacing: 1px;
+          color: var(--text-faint);
+        }
+      }
+    }
+
+    /* 3D 立体产能柱图 */
+    .visual-bars {
+      display: flex;
+      flex-direction: column;
+
+      .bars-stage {
+        position: relative;
+        flex: 1;
+        margin-top: 6px;
+        perspective: 900px;
+        overflow: hidden;
+
+        .bars-floor {
+          position: absolute;
+          left: -10%;
+          right: -10%;
+          bottom: 12px;
+          height: 110px;
+          transform: rotateX(66deg);
+          transform-origin: bottom center;
+          background-image:
+            linear-gradient(rgba(44, 227, 255, 0.16) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(44, 227, 255, 0.16) 1px, transparent 1px);
+          background-size: 34px 26px;
+          mask-image: linear-gradient(to top, #000 10%, transparent 95%);
+        }
+
+        .bars-row {
+          position: absolute;
+          inset: 12px 0 30px;
+          display: flex;
+          align-items: flex-end;
+          justify-content: space-around;
+          gap: 6px;
+          padding: 0 8px;
+
+          .cbar {
+            position: relative;
+            width: 26px;
+            height: var(--h);
+            transition: height 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-style: preserve-3d;
+
+            .cbar-front {
+              position: absolute;
+              inset: 0;
+              background: linear-gradient(180deg, var(--c1), var(--c2));
+              box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.12);
+            }
+            .cbar-top {
+              position: absolute;
+              left: 0;
+              top: -9px;
+              width: 26px;
+              height: 18px;
+              background: var(--c1);
+              filter: brightness(1.45);
+              transform: skewX(-45deg);
+              transform-origin: bottom left;
+            }
+            .cbar-side {
+              position: absolute;
+              left: 26px;
+              bottom: 0;
+              width: 18px;
+              height: 100%;
+              background: var(--c2);
+              filter: brightness(0.62);
+              transform: skewY(-45deg);
+              transform-origin: bottom left;
+            }
+            .cbar-value {
+              position: absolute;
+              top: -30px;
+              left: 50%;
+              transform: translateX(-50%);
+              font-family: var(--font-num);
+              font-size: 12px;
+              font-weight: 700;
+              color: var(--c1);
+              text-shadow: 0 0 10px currentColor;
+              transition: top 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            .cbar-label {
+              position: absolute;
+              bottom: -22px;
+              left: 50%;
+              transform: translateX(-50%);
+              white-space: nowrap;
+              font-size: 10px;
+              color: var(--text-dim);
+            }
+          }
+        }
+      }
+    }
+
+    /* 实时曲线 */
+    .visual-realtime {
+      display: flex;
+      flex-direction: column;
+
+      .realtime-metric {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        margin-top: 8px;
+
+        .realtime-value {
+          font-family: var(--font-num);
+          font-size: 26px;
+          font-weight: 700;
+          color: var(--cyan);
+          text-shadow: 0 0 14px rgba(44, 227, 255, 0.4);
+        }
+        .realtime-unit {
+          font-size: 11px;
+          color: var(--text-dim);
+        }
+        .realtime-live {
+          margin-left: auto;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          font-size: 10px;
+          letter-spacing: 1px;
+          color: var(--green);
+
+          i {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 8px var(--green);
+            animation: pulse 1.6s ease-in-out infinite;
+          }
+        }
+      }
+
+      .realtime-chart {
+        flex: 1;
+        min-height: 0;
+        margin-top: 4px;
+      }
+    }
+
+    /* 动态环形指标 */
+    .visual-rings {
+      .rings-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-top: 18px;
+
+        .ring-item {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 10px;
+
+          .ring-gauge {
+            position: relative;
+            width: 100%;
+            max-width: 96px;
+            aspect-ratio: 1;
+
+            svg {
+              width: 100%;
+              height: 100%;
+              transform: rotate(-90deg);
+              overflow: visible;
+
+              .ring-track {
+                fill: none;
+                stroke: rgba(90, 140, 180, 0.16);
+                stroke-width: 8;
+              }
+              .ring-fill {
+                fill: none;
+                stroke: var(--ring);
+                stroke-width: 8;
+                stroke-linecap: round;
+                stroke-dasharray: 314.16;
+                stroke-dashoffset: calc(314.16 * (1 - var(--pct)));
+                transition: stroke-dashoffset 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+                filter: drop-shadow(0 0 5px var(--ring));
+              }
+            }
+
+            .ring-center {
+              position: absolute;
+              inset: 0;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+
+              .ring-num {
+                font-family: var(--font-num);
+                font-size: 20px;
+                font-weight: 700;
+              }
+              .ring-unit {
+                font-size: 10px;
+                color: var(--text-dim);
+                margin-left: 1px;
+                align-self: center;
+                margin-top: 6px;
+              }
+            }
+          }
+
+          .ring-label {
+            font-size: 10px;
+            color: var(--text-dim);
+            text-align: center;
+            white-space: nowrap;
+          }
+        }
+      }
+    }
+  }
+
   .home-overview {
     margin-top: 20px;
-    background: rgba(7, 24, 43, 0.75);
+    background: var(--bg-panel);
     border: 1px solid rgba(56, 148, 198, 0.22);
 
     .home-overview-item {
@@ -466,21 +731,44 @@ button {
 
 /* ============ 数据驾驶舱（大屏） ============ */
 .cockpit-root {
+  /* 固定深色大屏：本地 CSS 变量覆盖根变量，切换全局背景色时驾驶舱保持不变 */
+  --bg-deep: #030a14;
+  --bg-panel: #111721;
+  --bg-glow: #2e343c;
+  --bg-panel-solid: #07182c;
+  --bg-panel-a: rgba(9, 29, 58, 0.86);
+  --bg-panel-b: rgba(5, 17, 33, 0.72);
+  --bg-stage: rgba(4, 12, 24, 0.32);
+  --bg-toggle: rgba(7, 22, 44, 0.85);
+  --line: rgba(56, 148, 198, 0.26);
+  --line-strong: rgba(64, 196, 255, 0.55);
+  --cyan: #2ce3ff;
+  --blue: #3d7dff;
+  --green: #36e0a8;
+  --amber: #ffb547;
+  --orange: #ffb547;
+  --red: #ff5470;
+  --text: #d9ecff;
+  --text-dim: #7fa3c4;
+  --text-faint: #4e7192;
+  --bg-alert: rgba(15, 45, 74, 0.42);
+  --bg-alert-danger: rgba(80, 22, 40, 0.28);
+
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #030a14;
+  background: var(--bg-deep);
 
   .screen-viewport {
     position: absolute;
     inset: 0;
     overflow: hidden;
     background:
-      radial-gradient(ellipse 60% 50% at 50% 42%, rgba(15, 68, 112, 0.35), transparent 70%),
-      radial-gradient(ellipse 40% 40% at 8% 90%, rgba(12, 56, 92, 0.22), transparent 70%),
-      radial-gradient(ellipse 40% 40% at 92% 8%, rgba(12, 56, 92, 0.22), transparent 70%),
-      #030a14;
+      radial-gradient(ellipse 60% 50% at 50% 42%, var(--bg-glow), transparent 70%),
+      radial-gradient(ellipse 40% 40% at 8% 90%, var(--bg-panel), transparent 70%),
+      radial-gradient(ellipse 40% 40% at 92% 8%, var(--bg-panel), transparent 70%),
+      var(--bg-deep);
 
     &::before {
       content: '';
@@ -581,14 +869,14 @@ button {
             font-size: 32px;
             font-weight: 700;
             letter-spacing: 10px;
-            color: #e9f8ff;
+            color: var(--text);
             text-shadow: 0 0 18px rgba(44, 227, 255, 0.55);
           }
           .header-subtitle {
             margin-top: 4px;
             font-size: 11px;
             letter-spacing: 6px;
-            color: #5c9bc0;
+            color: var(--text-dim);
             text-transform: uppercase;
           }
         }
@@ -643,7 +931,7 @@ button {
     font-size: 13px;
     letter-spacing: 1px;
     color: var(--cyan);
-    background: rgba(7, 28, 50, 0.85);
+    background: var(--bg-toggle);
     border: 1px solid rgba(44, 227, 255, 0.45);
     box-shadow: 0 0 14px rgba(44, 227, 255, 0.2);
     cursor: pointer;
@@ -658,7 +946,7 @@ button {
 /* ============ 面板通用 ============ */
 .panel {
   position: relative;
-  background: linear-gradient(160deg, rgba(9, 32, 58, 0.86), rgba(5, 18, 34, 0.72));
+  background: linear-gradient(160deg, var(--bg-panel-a), var(--bg-panel-b));
   border: 1px solid var(--line);
   box-shadow: inset 0 0 30px rgba(12, 76, 122, 0.16), 0 8px 24px rgba(0, 0, 0, 0.25);
   display: flex;
@@ -727,19 +1015,19 @@ button {
       font-size: 16px;
       font-weight: 600;
       letter-spacing: 2px;
-      color: #d9f3ff;
+      color: var(--text);
     }
     .panel-head-en {
       font-size: 10px;
       letter-spacing: 1px;
-      color: #4f83a5;
+      color: var(--text-dim);
       text-transform: uppercase;
     }
     .panel-head-code {
       margin-left: auto;
       font-family: var(--font-num);
       font-size: 11px;
-      color: #3f6f91;
+      color: var(--text-dim);
       letter-spacing: 1px;
     }
   }
@@ -762,8 +1050,8 @@ button {
   .metric-card {
     position: relative;
     padding: 12px 14px;
-    background: linear-gradient(135deg, rgba(21, 66, 105, 0.45), rgba(7, 24, 43, 0.4));
-    border: 1px solid rgba(60, 150, 200, 0.22);
+    background: linear-gradient(135deg, var(--bg-panel-a), var(--bg-panel-b));
+    border: 1px solid var(--line);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -872,7 +1160,7 @@ button {
     align-items: center;
     gap: 10px;
     padding: 8px 10px;
-    background: rgba(15, 45, 74, 0.42);
+    background: var(--bg-alert);
     border-left: 2px solid var(--cyan);
     font-size: 12px;
 
@@ -884,7 +1172,7 @@ button {
     }
     &.danger {
       border-left-color: var(--red);
-      background: rgba(80, 22, 40, 0.28);
+      background: var(--bg-alert-danger);
       .alert-level {
         color: var(--red);
       }
@@ -915,8 +1203,8 @@ button {
   min-height: 0;
   border: 1px solid rgba(55, 160, 210, 0.14);
   background:
-    radial-gradient(ellipse 50% 45% at 50% 50%, rgba(16, 79, 128, 0.22), transparent 75%),
-    rgba(3, 13, 25, 0.32);
+    radial-gradient(ellipse 50% 45% at 50% 50%, var(--bg-glow-quiet), transparent 75%),
+    var(--bg-stage);
   overflow: hidden;
 
   &::before,
@@ -954,13 +1242,13 @@ button {
       .caption-title {
         font-size: 14px;
         letter-spacing: 3px;
-        color: #b9e5ff;
+        color: var(--text);
       }
       .caption-sub {
         margin-top: 5px;
         font-size: 10px;
         letter-spacing: 2px;
-        color: #4d86a8;
+        color: var(--text-dim);
       }
     }
     .stage-legend {
@@ -1019,8 +1307,8 @@ button {
   align-items: center;
   gap: 12px;
   padding: 0 14px;
-  border: 1px solid rgba(55, 160, 210, 0.18);
-  background: rgba(8, 28, 50, 0.55);
+  border: 1px solid var(--line);
+  background: var(--bg-panel-b);
   overflow: hidden;
 
   .ticker-label {
@@ -1075,4 +1363,57 @@ button {
 }
 .panel-alert {
   flex: 1 1 auto;
+}
+
+/* ============ 浅色背景主题适配 ============
+   切到 #f5f5f5 等浅色背景时，文字/边框色已由 CSS 变量自动反转为深色，
+   这里收掉深色主题专用的青色发光，避免浅底上出现发虚的光晕。 */
+html.theme-light {
+  .home-title,
+  .header-title,
+  .panel-head-title,
+  .caption-title,
+  .visual-title,
+  .realtime-value,
+  .stage-metric .num {
+    text-shadow: none;
+  }
+
+  // 浅色面板统一用细边框 + 极淡投影，与蓝灰背景拉开层次（不含驾驶舱大屏）
+  .home-hero,
+  .home-card,
+  .visual-panel,
+  .module-hero,
+  .module-stat,
+  .module-placeholder,
+  .po-hero,
+  .po-kpi,
+  .po-section {
+    border-color: rgba(42, 96, 140, 0.2);
+    box-shadow: 0 2px 10px rgba(15, 43, 70, 0.05);
+  }
+
+  // 产线总览面板在浅色下去掉深色主题的顶部装饰线，避免白底上显脏
+  .po-hero,
+  .po-kpi,
+  .po-section {
+    &::before {
+      display: none;
+    }
+  }
+
+  // Logo 辉光收敛，避免在白色侧边栏上糊成一团
+  .sider-logo-mark {
+    filter: drop-shadow(0 1px 3px rgba(8, 145, 178, 0.28));
+  }
+
+  // 驾驶舱不受浅色主题影响：恢复大屏标题发光（选择器优先级高于上面的全局收敛）
+  .cockpit-root {
+    .header-title,
+    .panel-head-title,
+    .caption-title,
+    .stage-metric .num {
+      text-shadow: 0 0 16px rgba(44, 227, 255, 0.35);
+    }
+  }
 }

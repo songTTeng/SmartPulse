@@ -6,28 +6,27 @@
       :width="220"
       :collapsed-width="64"
       collapsible
-      :trigger="null"
+      hide-trigger
     >
       <div class="sider-logo">
-        <span class="sider-logo-mark" />
-        <span v-if="!collapsed" class="sider-logo-text">智造中控平台</span>
+        <img
+          class="sider-logo-mark"
+          :class="{ 'is-full': !collapsed }"
+          :src="collapsed ? logoMark : isLightBg ? logoFullLight : logoFull"
+          alt="智造脉搏 Logo"
+        />
       </div>
 
+      <!-- 菜单由配置递归渲染，支持无限层级；open-keys 控制父级展开 -->
       <a-menu
         class="sider-menu"
-        mode="pop"
-        theme="dark"
+        :mode="collapsed ? 'pop' : 'vertical'"
+        :theme="isLightBg ? 'light' : 'dark'"
         :selected-keys="[String(route.name)]"
+        v-model:open-keys="openKeys"
         @menu-item-click="onMenuClick"
       >
-        <a-menu-item key="Home">
-          <template #icon><IconHome /></template>
-          首页
-        </a-menu-item>
-        <a-menu-item key="Cockpit">
-          <template #icon><IconDashboard /></template>
-          数据驾驶舱
-        </a-menu-item>
+        <MenuTree v-for="item in menuConfig" :key="item.key" :item="item" />
       </a-menu>
 
       <div v-if="!collapsed" class="sider-footer">V2.4.0 · INDUSTRIAL IOT</div>
@@ -41,12 +40,59 @@
         </button>
 
         <div class="header-crumb">
-          <span class="header-crumb-root">智造中控平台</span>
-          <span class="header-crumb-sep">/</span>
-          <span class="header-crumb-current">{{ route.meta.title }}</span>
+          <span class="header-crumb-root">智造脉搏</span>
+          <template v-for="crumb in breadcrumbs" :key="crumb.key">
+            <span class="header-crumb-sep">/</span>
+            <span :class="crumb.isLast ? 'header-crumb-current' : 'header-crumb-parent'">
+              {{ crumb.title }}
+            </span>
+          </template>
         </div>
 
         <div class="header-right">
+          <!-- 数据驾驶舱独立入口：不占菜单，右上角图标一键全屏进入 -->
+          <a-tooltip content="数据驾驶舱 · 全屏展示" position="br">
+            <button
+              class="header-cockpit"
+              :class="{ 'is-active': route.name === 'Cockpit' }"
+              title="数据驾驶舱 · 全屏展示"
+              @mouseenter="preloadCockpit"
+              @click="goCockpit"
+            >
+              <IconFullscreen />
+            </button>
+          </a-tooltip>
+          <a-popover trigger="click" position="br" :width="264">
+            <button class="header-theme" title="全局背景色设置">
+              <span class="theme-swatch" :style="{ background: bgColor }" />
+              <span>背景色</span>
+              <IconDown class="theme-arrow" />
+            </button>
+            <template #content>
+              <div class="theme-popover">
+                <div class="theme-popover-title">全局背景色</div>
+                <div class="theme-presets">
+                  <button
+                    v-for="preset in bgPresets"
+                    :key="preset.color"
+                    class="theme-preset"
+                    :class="{ 'is-active': bgColor === preset.color }"
+                    :title="preset.name"
+                    :style="{ background: preset.color }"
+                    @click="setBackgroundColor(preset.color)"
+                  >
+                    <IconCheck v-if="bgColor === preset.color" />
+                  </button>
+                </div>
+                <div class="theme-custom">
+                  <span>自定义</span>
+                  <input type="color" :value="bgColor" @input="onCustomColor" />
+                  <code>{{ bgColor }}</code>
+                </div>
+                <button class="theme-reset" @click="resetBackground">恢复默认</button>
+              </div>
+            </template>
+          </a-popover>
           <span class="header-status"><i class="status-dot" />系统运行正常</span>
           <span class="header-user">管理员</span>
           <a-button size="mini" type="text" @click="logout">
@@ -64,17 +110,89 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { IconHome, IconDashboard, IconMenuFold, IconMenuUnfold, IconExport } from '@arco-design/web-vue/es/icon'
+import { IconMenuFold, IconMenuUnfold, IconExport, IconDown, IconCheck, IconFullscreen } from '@arco-design/web-vue/es/icon'
 import { removeToken } from '@/utils/auth'
+import { bgColor, bgPresets, isLightBg, setBackgroundColor, resetBackground } from '@/composables/useAppBackground'
+import { menuConfig, findMenuPath } from '@/config/menu'
+import { setCockpitReturnPath } from '@/composables/useCockpitReturn'
+import MenuTree from '@/components/MenuTree.vue'
+import logoMark from '@/assets/logo-mark.svg'
+import logoFull from '@/assets/logo-full.svg'
+import logoFullLight from '@/assets/logo-full-light.svg'
 
 const route = useRoute()
 const router = useRouter()
 const collapsed = ref(false)
 
+// 面包屑：按菜单配置的层级链路生成（如 生产管理 / 排程调度 / 计划看板）
+const breadcrumbs = computed(() => {
+  const path = findMenuPath(String(route.name))
+  if (path.length) {
+    return path.map((item, index) => ({
+      key: item.key,
+      title: item.title,
+      isLast: index === path.length - 1,
+    }))
+  }
+  // 驾驶舱不在菜单配置中，用路由 meta 兜底面包屑
+  const title = route.meta.title
+  return title ? [{ key: String(route.name), title: String(title), isLast: true }] : []
+})
+
+// 展开的分组 key：默认展开当前路由的所有父级分组
+const openKeys = ref<string[]>([])
+function syncOpenKeys() {
+  const parentKeys = findMenuPath(String(route.name))
+    .slice(0, -1) // 去掉自身，只保留父级
+    .map((item) => item.key)
+  openKeys.value = [...new Set([...openKeys.value, ...parentKeys])]
+}
+syncOpenKeys()
+watch(() => route.name, syncOpenKeys)
+
+function onCustomColor(event: Event) {
+  setBackgroundColor((event.target as HTMLInputElement).value)
+}
+
 function onMenuClick(key: string | number) {
   router.push({ name: String(key) })
+}
+
+// 悬浮时预加载驾驶舱 chunk，点击到全屏之间不会因为动态导入耗时而丢失用户手势
+function preloadCockpit() {
+  import('@/views/CockpitView.vue')
+}
+
+/** 等待驾驶舱根节点挂载：路由 push 完成后组件可能还没渲染完 */
+function waitForCockpitRoot(timeout = 1500): Promise<HTMLElement | null> {
+  return new Promise((resolve) => {
+    const start = performance.now()
+    const check = () => {
+      const el = document.querySelector<HTMLElement>('.cockpit-root')
+      if (el) return resolve(el)
+      // 用 setTimeout 而非 rAF：后台/无头环境 rAF 会被节流
+      if (performance.now() - start >= timeout) return resolve(null)
+      setTimeout(check, 30)
+    }
+    check()
+  })
+}
+
+/** 右上角图标：进入驾驶舱并请求全屏；已在驾驶舱时直接全屏 */
+async function goCockpit() {
+  try {
+    if (route.name !== 'Cockpit') {
+      // 记下来源页，退出全屏时回到这里
+      setCockpitReturnPath(route.fullPath)
+      await router.push({ name: 'Cockpit' })
+    }
+    const el = await waitForCockpitRoot()
+    if (el && !document.fullscreenElement) await el.requestFullscreen()
+  } catch {
+    // 浏览器拒绝全屏时静默降级为普通页面，驾驶舱仍可查看
+  }
 }
 
 function logout() {
@@ -82,3 +200,145 @@ function logout() {
   router.push({ name: 'Login' })
 }
 </script>
+
+<style scoped lang="scss">
+.header-cockpit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: rgba(44, 227, 255, 0.05);
+  color: var(--cyan);
+  font-size: 17px;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover,
+  &.is-active {
+    border-color: var(--cyan);
+    background: rgba(44, 227, 255, 0.16);
+    box-shadow: 0 0 10px rgba(44, 227, 255, 0.35);
+  }
+}
+
+.header-theme {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid rgba(56, 148, 198, 0.3);
+  border-radius: 4px;
+  background: rgba(44, 227, 255, 0.05);
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    border-color: var(--cyan);
+    background: rgba(44, 227, 255, 0.12);
+    color: var(--text);
+  }
+
+  .theme-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid rgba(44, 227, 255, 0.6);
+    box-shadow: 0 0 8px rgba(44, 227, 255, 0.35);
+  }
+
+  .theme-arrow {
+    font-size: 12px;
+    opacity: 0.7;
+  }
+}
+
+.theme-popover {
+  .theme-popover-title {
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    letter-spacing: 1px;
+  }
+
+  .theme-presets {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+
+    .theme-preset {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border: 1px solid rgba(120, 190, 230, 0.3);
+      border-radius: 5px;
+      color: var(--cyan);
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.18s, box-shadow 0.18s;
+
+      &:hover {
+        transform: translateY(-2px);
+      }
+
+      &.is-active {
+        border-color: var(--cyan);
+        box-shadow: 0 0 0 2px rgba(44, 227, 255, 0.2), 0 0 12px rgba(44, 227, 255, 0.4);
+      }
+    }
+  }
+
+  .theme-custom {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(56, 148, 198, 0.2);
+    font-size: 12px;
+    color: var(--text-dim);
+
+    input[type='color'] {
+      width: 34px;
+      height: 26px;
+      padding: 0;
+      border: 1px solid rgba(120, 190, 230, 0.3);
+      border-radius: 4px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    code {
+      font-family: var(--font-num);
+      font-size: 12px;
+      color: var(--cyan);
+      letter-spacing: 1px;
+    }
+  }
+
+  .theme-reset {
+    width: 100%;
+    height: 30px;
+    margin-top: 12px;
+    border: 1px solid rgba(56, 148, 198, 0.3);
+    border-radius: 4px;
+    background: rgba(44, 227, 255, 0.05);
+    color: var(--text-dim);
+    font-size: 12px;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+  }
+}
+</style>

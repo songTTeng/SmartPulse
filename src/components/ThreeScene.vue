@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import * as THREE from 'three'
+import { isSceneLight } from '@/composables/useAppBackground'
 
 const container = ref<HTMLDivElement | null>(null)
 
@@ -79,17 +80,22 @@ function latLonToVector3(lat: number, lon: number, radius: number): THREE.Vector
 
 function createGlobe() {
   const group = new THREE.Group()
+  const light = isSceneLight.value
 
-  // 深色实心球遮挡背面线条，形成层次
+  // 实心球遮挡背面线条形成层次；浅色主题改用浅灰蓝，避免白底上出现黑洞
   const core = new THREE.Mesh(
     track(new THREE.SphereGeometry(GLOBE_RADIUS - 0.9, 48, 32)),
-    trackMaterial(new THREE.MeshBasicMaterial({ color: 0x04101f })),
+    trackMaterial(new THREE.MeshBasicMaterial({ color: light ? 0xe8f0f6 : 0x04101f })),
   )
   group.add(core)
 
-  // 经纬网格
+  // 经纬网格：浅底上换深青并提高不透明度，保证可读
   const gridMaterial = trackMaterial(
-    new THREE.LineBasicMaterial({ color: 0x2ce3ff, transparent: true, opacity: 0.14 }),
+    new THREE.LineBasicMaterial({
+      color: light ? 0x0891b2 : 0x2ce3ff,
+      transparent: true,
+      opacity: light ? 0.36 : 0.14,
+    }),
   )
   for (let lat = -60; lat <= 60; lat += 30) {
     const y = GLOBE_RADIUS * Math.sin(lat * Math.PI / 180)
@@ -447,7 +453,7 @@ onMounted(() => {
   clock = new THREE.Clock()
 
   scene = new THREE.Scene()
-  scene.fog = new THREE.FogExp2(0x030a14, 0.0016)
+  scene.fog = new THREE.FogExp2(isSceneLight.value ? 0xf5f5f5 : 0x030a14, 0.0016)
 
   camera = new THREE.PerspectiveCamera(42, 1, 1, 2000)
   camera.position.set(0, 10, 350)

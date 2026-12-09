@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 680 240" width="100%" role="img" xmlns="http://www.w3.org/2000/svg">
+  <title>智造脉搏 Logo · 极简 Z 脉</title>
+  <desc>由蓝色 Z 字与白色心电波形叠合而成，Z 代表智造，波形代表脉搏，整体极简现代。</desc>
+  <g>
+    <polyline points="76,78 184,78 76,162 184,162" fill="none" stroke="#2ce3ff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="66,120 92,120 104,96 118,144 132,88 146,140 160,120 194,120" fill="none" stroke="#eaf7ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="104" cy="96" r="3" fill="#2ce3ff"/>
+    <circle cx="132" cy="88" r="4" fill="#eaf7ff"/>
+    <circle cx="160" cy="120" r="3" fill="#36e0a8"/>
+  </g>
+  <g>
+    <text x="250" y="106" font-family="var(--font-sans, 'Microsoft YaHei', sans-serif)" font-size="48" font-weight="500" letter-spacing="4" fill="var(--color-text-primary, #eaf7ff)">智造脉搏</text>
+    <text x="252" y="140" font-family="var(--font-sans, sans-serif)" font-size="15" font-weight="400" letter-spacing="3" fill="var(--color-text-secondary, #7fb2d6)">SMART PULSE</text>
+    <rect x="252" y="154" width="64" height="3" rx="1.5" fill="#2ce3ff"/>
+    <text x="252" y="184" font-family="var(--font-sans, 'Microsoft YaHei', sans-serif)" font-size="13" font-weight="400" letter-spacing="1" fill="var(--color-text-tertiary, #5f88a8)">极简智造 · 脉冲前行</text>
+  </g>
+</svg>

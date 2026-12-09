@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 680 240" width="100%" role="img" xmlns="http://www.w3.org/2000/svg">
+  <title>智造脉搏 Logo · 极简 Z 脉 · 浅色版</title>
+  <desc>浅色背景专用：Z 字与心电波形改为深青深色，保证白底上清晰可读。</desc>
+  <g>
+    <polyline points="76,78 184,78 76,162 184,162" fill="none" stroke="#0891b2" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <polyline points="66,120 92,120 104,96 118,144 132,88 146,140 160,120 194,120" fill="none" stroke="#1b2b3a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="104" cy="96" r="3" fill="#0891b2"/>
+    <circle cx="132" cy="88" r="4" fill="#1b2b3a"/>
+    <circle cx="160" cy="120" r="3" fill="#0f9d76"/>
+  </g>
+  <g>
+    <text x="250" y="106" font-family="'Microsoft YaHei', sans-serif" font-size="48" font-weight="500" letter-spacing="4" fill="#1b2b3a">智造脉搏</text>
+    <text x="252" y="140" font-family="sans-serif" font-size="15" font-weight="400" letter-spacing="3" fill="#5b7185">SMART PULSE</text>
+    <rect x="252" y="154" width="64" height="3" rx="1.5" fill="#0891b2"/>
+    <text x="252" y="184" font-family="'Microsoft YaHei', sans-serif" font-size="13" font-weight="400" letter-spacing="1" fill="#5b7185">极简智造 · 脉冲前行</text>
+  </g>
+</svg>
