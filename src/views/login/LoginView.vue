@@ -193,7 +193,8 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Message } from '@arco-design/web-vue'
 import LoginGlobe from '@/components/LoginGlobe.vue'
-import { login } from '@/utils/auth'
+import { loginApi } from '@/api'
+import { setToken } from '@/utils/auth'
 
 const router = useRouter()
 const route = useRoute()
@@ -204,7 +205,7 @@ const loading = ref(false)
 const focusField = ref('')
 const errorText = ref('')
 
-function doLogin() {
+async function doLogin() {
   if (loading.value) return
   if (!form.username.trim()) {
     errorText.value = '请输入账号'
@@ -217,18 +218,18 @@ function doLogin() {
 
   loading.value = true
   errorText.value = ''
-  window.setTimeout(() => {
-    const ok = login(form.username.trim(), form.password.trim())
-    if (!ok) {
-      errorText.value = '账号或密码错误，请重试'
-      loading.value = false
-      return
-    }
+  try {
+    const result = await loginApi({ username: form.username.trim(), password: form.password.trim() })
+    setToken(result.token)
     if (remember.value) localStorage.setItem('sp_remember', form.username.trim())
     Message.success('登录成功')
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/home'
     router.push(redirect)
-  }, 550)
+  } catch {
+    errorText.value = '账号或密码错误，请重试'
+  } finally {
+    loading.value = false
+  }
 }
 
 function onForgot() {

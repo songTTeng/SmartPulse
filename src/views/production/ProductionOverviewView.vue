@@ -130,6 +130,8 @@ import {
 import EChart from '@/components/EChart.vue'
 import PageContainer from '@/components/PageContainer.vue'
 import { isSceneLight } from '@/composables/useAppBackground'
+import { getProductionOverview } from '@/api'
+import type { ProductionOverview as ProductionOverviewData } from '@/api/types'
 
 // ============ 类型定义 ============
 type LineState = 'run' | 'idle' | 'alarm'
@@ -172,6 +174,8 @@ const kpis: Kpi[] = [
   { label: '设备综合效率', unit: '%', color: '#3d7dff', target: 92.4, decimals: 1, up: true, delta: '1.6', ratio: 0.004, icon: markRaw(IconSettings) },
   { label: '在制工单', unit: ' 单', color: '#ffb547', target: 36, decimals: 0, up: false, delta: '2.1', ratio: 0.06, icon: markRaw(IconBarChart) },
 ]
+// 接口返回的 KPI 目标值；首屏骨架值与 kpis.target 一致，接口返回后整体替换
+const kpiTargets = ref<number[]>(kpis.map((k) => k.target))
 const animValues = ref<number[]>([0, 0, 0, 0])
 const sparks = ref<number[][]>([
   [12, 16, 14, 20, 18, 24, 22, 28],
@@ -216,20 +220,7 @@ let eventId = 0
 function clockLabel(): string {
   return new Date().toTimeString().slice(0, 8)
 }
-const eventTemplates: Array<{ text: string; level: EventLevel }> = [
-  { text: '工单投产，节拍稳定', level: 'done' },
-  { text: '完成批次质检，全部合格', level: 'done' },
-  { text: '设备参数自动校准完成', level: 'info' },
-  { text: '物料补给到位，继续生产', level: 'info' },
-  { text: '检测到节拍波动，已自动补偿', level: 'warn' },
-  { text: '工位传感器信号异常，请检查', level: 'warn' },
-  { text: '换型指令下发，产线切换中', level: 'info' },
-]
-function makeEvent(): PEvent {
-  const t = eventTemplates[Math.floor(Math.random() * eventTemplates.length)]
-  const line = lines.value[Math.floor(Math.random() * lines.value.length)]
-  return { id: ++eventId, time: clockLabel(), line: line.name, text: t.text, level: t.level }
-}
+// 首屏骨架事件；后续由接口返回的事件流整体替换
 const events = ref<PEvent[]>([
   { id: ++eventId, time: clockLabel(), line: '焊装线', text: '工位传感器信号异常，请检查', level: 'warn' },
   { id: ++eventId, time: clockLabel(), line: '总装一线', text: '完成批次质检，全部合格', level: 'done' },
@@ -456,7 +447,7 @@ let clockTimer: number | undefined
 function finishCountUp(): void {
   if (rafId !== undefined) { window.cancelAnimationFrame(rafId); rafId = undefined }
   if (countFallbackTimer !== undefined) { window.clearTimeout(countFallbackTimer); countFallbackTimer = undefined }
-  animValues.value = kpis.map((k) => k.target)
+  animValues.value = [...kpiTargets.value]
 }
 
 function startCountUp(): void {
@@ -464,7 +455,7 @@ function startCountUp(): void {
   const tick = (now: number) => {
     const progress = Math.min(1, (now - startedAt) / COUNT_UP_DURATION)
     const eased = 1 - Math.pow(1 - progress, 3)
-    animValues.value = kpis.map((k) => k.target * eased)
+    animValues.value = kpiTargets.value.map((target) => target * eased)
     if (progress < 1) { rafId = window.requestAnimationFrame(tick); return }
     finishCountUp()
   }
@@ -472,34 +463,28 @@ function startCountUp(): void {
   countFallbackTimer = window.setTimeout(finishCountUp, COUNT_UP_DURATION + 200)
 }
 
-function refreshRealtimeData(): void {
-  // KPI 小幅波动
-  animValues.value = animValues.value.map((v, i) => {
-    const k = kpis[i]
-    return Math.max(0, v + (Math.random() - 0.5) * k.target * k.ratio)
-  })
-  // 迷你走势推进
-  sparks.value = sparks.value.map((s) => [...s.slice(1), Math.max(8, Math.min(28, s[s.length - 1] + (Math.random() - 0.5) * 8))])
-  // 产线状态与指标：偶尔切换状态，指标持续小幅波动
-  lines.value.forEach((line) => {
-    if (Math.random() < 0.08) {
-      const states: LineState[] = ['run', 'run', 'run', 'idle', 'alarm']
-      line.state = states[Math.floor(Math.random() * states.length)]
-    }
-    line.takt = Math.max(28, Math.min(60, line.takt + Math.round((Math.random() - 0.5) * 4)))
-    line.output += Math.floor(Math.random() * 12)
-    line.progress = Math.min(99, line.progress + Math.random() * 1.5)
-    line.oee = Math.min(99.5, Math.max(70, line.oee + (Math.random() - 0.5) * 1.8))
-  })
-  // 产能趋势推进
-  const next = 1450 + Math.round(Math.random() * 650)
-  const d = new Date()
-  trendLabels.value = [...trendLabels.value.slice(1), `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`]
-  trendActual.value = [...trendActual.value.slice(1), next]
-  trendTarget.value = [...trendTarget.value.slice(1), 1800 + Math.round(Math.random() * 120)]
-  throughput.value = next
-  // 事件流：追加一条，保持最多 8 条
-  events.value = [makeEvent(), ...events.value].slice(0, 8)
+let dataLoading = false
+async function refreshRealtimeData(): Promise<void> {
+  // 数据统一由接口提供（mock 模式由 mock adapter 生成并推进），页面不再本地生产随机数。
+  if (dataLoading) return
+  dataLoading = true
+  try {
+    const snap: ProductionOverviewData = await getProductionOverview()
+    kpiTargets.value = snap.kpiValues
+    animValues.value = [...snap.kpiValues]
+    sparks.value = snap.sparks
+    lines.value = snap.lines
+    events.value = snap.events
+    trendLabels.value = snap.trendLabels
+    trendActual.value = snap.trendActual
+    trendTarget.value = snap.trendTarget
+    throughput.value = snap.throughput
+    funnelStages.value = snap.funnelStages
+  } catch {
+    // 请求失败保留上一次数据，等待下一轮重试
+  } finally {
+    dataLoading = false
+  }
 }
 
 function startDataTimer(): void {
@@ -516,11 +501,13 @@ function handleVisibilityChange(): void {
   startDataTimer()
 }
 
-onMounted(() => {
+onMounted(async () => {
+  document.addEventListener('visibilitychange', handleVisibilityChange)
+  clockTimer = window.setInterval(refreshClock, 1000)
+  // 首屏先拉一次数据，拿到真实目标值后再开始数字滚动与轮询
+  await refreshRealtimeData()
   startCountUp()
   startDataTimer()
-  clockTimer = window.setInterval(refreshClock, 1000)
-  document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
 onBeforeUnmount(() => {

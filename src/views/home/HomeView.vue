@@ -124,6 +124,8 @@ import EChart from '@/components/EChart.vue'
 import PageContainer from '@/components/PageContainer.vue'
 import type { EChartsOption } from 'echarts'
 import { isLightBg } from '@/composables/useAppBackground'
+import { getHomeRealtime } from '@/api'
+import type { HomeRealtime } from '@/api/types'
 
 const router = useRouter()
 
@@ -143,7 +145,8 @@ const cards: Card[] = [
   { title: '综合能耗', trend: '较昨日 -2.7%', color: '#ffb547', decimals: 0, suffix: '', icon: markRaw(IconBarChart) },
 ]
 
-const cardTargets = [12846, 98.6, 96.2, 2748]
+// 首屏骨架值：接口返回前先展示，返回后整体替换为真实（mock）数据
+const cardTargets = ref<number[]>([12846, 98.6, 96.2, 2748])
 const animValues = ref<number[]>([0, 0, 0, 0])
 const sparks = ref<number[][]>([
   [12, 16, 14, 20, 18, 24, 22, 28],
@@ -290,7 +293,7 @@ function finishCountUp(): void {
     window.clearTimeout(countFallbackTimer)
     countFallbackTimer = undefined
   }
-  animValues.value = [...cardTargets]
+  animValues.value = [...cardTargets.value]
 }
 
 /**
@@ -305,7 +308,7 @@ function startCountUp(): void {
   const tick = (now: number) => {
     const progress = Math.min(1, (now - startedAt) / COUNT_UP_DURATION)
     const eased = 1 - Math.pow(1 - progress, 3)
-    animValues.value = cardTargets.map((target) => target * eased)
+    animValues.value = cardTargets.value.map((target) => target * eased)
 
     if (progress < 1) {
       rafId = window.requestAnimationFrame(tick)
@@ -324,31 +327,27 @@ function startCountUp(): void {
  * 抽成独立函数，是为了让页面从后台回到前台时可以“立即补一次”，
  * 同时保持定时器和手动触发走完全相同的更新路径。
  */
-function refreshRealtimeData(): void {
-  // KPI 数字小幅实时波动：整数类指标波动幅度略大，百分比类保持平稳。
-  animValues.value = animValues.value.map((v, i) => {
-    const base = cardTargets[i]
-    const ratio = base === 12846 || base === 2748 ? 0.012 : 0.004
-    return Math.max(0, v + (Math.random() - 0.5) * base * ratio)
-  })
-  // 3D 柱高度：限制在 35% ~ 100%，避免视觉上失真。
-  bars.value.forEach((bar) => {
-    bar.value = Math.min(100, Math.max(35, bar.value + (Math.random() - 0.5) * 16))
-  })
-  // 环形指标：贴近真实业务，限制在 70% ~ 99.9%。
-  rings.value.forEach((ring) => {
-    ring.value = Math.min(99.9, Math.max(70, ring.value + (Math.random() - 0.5) * 2.4))
-  })
-  // 实时吞吐曲线：用新数组替换旧数组，保证 computed 能感知变化并触发图表更新。
-  const next = 1500 + Math.round(Math.random() * 600)
-  timeLabels.value = [...timeLabels.value.slice(1), clockLabel()]
-  flowData.value = [...flowData.value.slice(1), next]
-  throughput.value = next
-  // 迷你走势：每次只推进最后一个点，折线更平滑。
-  sparks.value = sparks.value.map((s) => [
-    ...s.slice(1),
-    Math.max(8, Math.min(28, s[s.length - 1] + (Math.random() - 0.5) * 8)),
-  ])
+let dataLoading = false
+async function refreshRealtimeData(): Promise<void> {
+  // 数据统一由接口提供（mock 模式由 mock adapter 生成），页面不再本地生产随机数。
+  // dataLoading 防止定时器与可见性回前台的补刷重叠导致竞态。
+  if (dataLoading) return
+  dataLoading = true
+  try {
+    const snap: HomeRealtime = await getHomeRealtime()
+    cardTargets.value = snap.kpiValues
+    animValues.value = [...snap.kpiValues]
+    sparks.value = snap.sparks
+    bars.value = snap.bars
+    rings.value = snap.rings
+    timeLabels.value = snap.timeLabels
+    flowData.value = snap.flowData
+    throughput.value = snap.throughput
+  } catch {
+    // 请求失败保留上一次数据，等待下一轮重试
+  } finally {
+    dataLoading = false
+  }
 }
 
 /** 启动数据轮询；先停后启，避免重复注册导致多个定时器叠加。 */
@@ -378,10 +377,12 @@ function handleVisibilityChange(): void {
   startDataTimer()
 }
 
-onMounted(() => {
+onMounted(async () => {
+  document.addEventListener('visibilitychange', handleVisibilityChange)
+  // 首屏先拉一次数据（mock 模式约 120~240ms），拿到真实目标值后再开始数字滚动与轮询
+  await refreshRealtimeData()
   startCountUp()
   startDataTimer()
-  document.addEventListener('visibilitychange', handleVisibilityChange)
 })
 
 onBeforeUnmount(() => {

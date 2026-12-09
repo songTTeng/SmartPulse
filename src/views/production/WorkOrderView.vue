@@ -72,6 +72,10 @@
             <template #icon><IconRefresh /></template>
             重置
           </a-button>
+          <a-button :loading="exporting" @click="onExport">
+            <template #icon><IconDownload /></template>
+            导出当前结果
+          </a-button>
         </div>
       </div>
     </div>
@@ -82,6 +86,23 @@
         <span class="wo-section-title">工单列表</span>
         <span class="wo-section-en">WORK ORDER LIST</span>
         <span class="wo-list-total">共 <b>{{ filtered.length }}</b> 条记录</span>
+        <div class="wo-list-tools">
+          <a-button size="small" :loading="templateLoading" @click="onDownloadTemplate">
+            <template #icon><IconDownload /></template>
+            下载模板
+          </a-button>
+          <a-button size="small" :loading="importing" @click="triggerImport">
+            <template #icon><IconUpload /></template>
+            导入工单
+          </a-button>
+        </div>
+        <input
+          ref="fileInput"
+          type="file"
+          accept=".csv,.txt"
+          class="wo-hidden-file"
+          @change="onFileChange"
+        />
       </div>
 
       <!-- 状态快捷筛选条 -->
@@ -102,6 +123,7 @@
         <a-table
           :columns="columns"
           :data="paged"
+          :loading="listLoading"
           :pagination="false"
           row-key="id"
           :scroll="{ x: 1180 }"
@@ -149,79 +171,115 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { Message } from '@arco-design/web-vue'
-import { IconSearch, IconRefresh } from '@arco-design/web-vue/es/icon'
+import { IconSearch, IconRefresh, IconDownload, IconUpload } from '@arco-design/web-vue/es/icon'
 import PageContainer from '@/components/PageContainer.vue'
+import {
+  getWorkOrders, exportWorkOrders, downloadWorkOrderTemplate, importWorkOrders,
+} from '@/api'
+import type { WorkOrder, WorkOrderQuery, OrderStatus, OrderPriority } from '@/api/types'
 
-// ============ 类型与常量 ============
-type OrderStatus = '生产中' | '待排产' | '已完工' | '已暂停' | '已取消'
-type Priority = '紧急' | '高' | '中' | '低'
+// 本页使用的类型别名（保留原页面命名，指向 api 中的统一类型）
+type Priority = OrderPriority
 
-interface WorkOrder {
-  id: string
-  name: string
-  product: string
-  line: string
-  qty: number
-  done: number
-  status: OrderStatus
-  priority: Priority
-  owner: string
-  planEnd: string
-}
-
+// ============ 常量 ============
 const lineOptions = ['一号产线', '二号产线', '三号产线', '四号产线', '五号产线', '六号产线']
 const statusOptions: OrderStatus[] = ['生产中', '待排产', '已完工', '已暂停', '已取消']
 const priorityOptions: Priority[] = ['紧急', '高', '中', '低']
 const statusTabs = ['全部', '生产中', '待排产', '已完工', '已暂停', '已取消']
 
-const products = ['智能控制盒 A2', '工业网关 G7', '传感器模组 S3', '驱动板 V5', '显示终端 D1', '电源模块 P8']
-const owners = ['张伟', '李娜', '王强', '陈静', '刘洋', '赵敏', '孙磊', '周倩']
+// ============ 工单数据：统一从接口获取（mock 模式由 mock adapter 提供） ============
+const allOrders = ref<WorkOrder[]>([])
+const listLoading = ref(false)
 
-// ============ 固定种子伪随机，保证每次数据一致（便于复现与截图） ============
-let seed = 20261209
-function rnd(): number {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff
-  return seed / 0x7fffffff
-}
-function pick<T>(arr: T[]): T {
-  return arr[Math.floor(rnd() * arr.length)]
-}
-function pad(n: number, len = 4): string {
-  return String(n).padStart(len, '0')
-}
-
-/** 生成 66 条工单模拟数据 */
-function buildOrders(): WorkOrder[] {
-  const list: WorkOrder[] = []
-  for (let i = 1; i <= 66; i++) {
-    const status = pick<OrderStatus>([
-      '生产中', '生产中', '生产中', '待排产', '待排产',
-      '已完工', '已完工', '已暂停', '已取消',
-    ])
-    const qty = 800 + Math.floor(rnd() * 9200)
-    const ratio = status === '已完工' ? 1 : status === '生产中' ? 0.15 + rnd() * 0.7 : status === '待排产' ? 0 : rnd() * 0.3
-    const done = Math.floor(qty * ratio)
-    const month = 12
-    const day = 1 + Math.floor(rnd() * 29)
-    list.push({
-      id: `WO-2026-${pad(i)}`,
-      name: `${pick(products)} · ${status === '已完工' ? '量产' : '批次'}订单`,
-      product: pick(products),
-      line: pick(lineOptions),
-      qty,
-      done,
-      status,
-      priority: pick<Priority>(['紧急', '高', '中', '中', '低']),
-      owner: pick(owners),
-      planEnd: `2026-${pad(month, 2)}-${pad(day, 2)}`,
-    })
+async function loadOrders(): Promise<void> {
+  listLoading.value = true
+  try {
+    allOrders.value = await getWorkOrders()
+  } catch {
+    // 保留旧值，错误提示由请求层统一处理
+  } finally {
+    listLoading.value = false
   }
-  return list
 }
 
-const allOrders = buildOrders()
+onMounted(() => { void loadOrders() })
+
+// ============ 导出 / 下载 / 上传 ============
+const exporting = ref(false)
+const templateLoading = ref(false)
+const importing = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+
+/** 按当前筛选条件导出，所见即所导 */
+async function onExport(): Promise<void> {
+  exporting.value = true
+  try {
+    const q = applied.value
+    const params: WorkOrderQuery = {
+      no: q.no,
+      name: q.name,
+      line: q.line,
+      status: q.status,
+      priority: q.priority,
+      startDate: q.dates[0] ? String(q.dates[0]).slice(0, 10) : undefined,
+      endDate: q.dates[1] ? String(q.dates[1]).slice(0, 10) : undefined,
+    }
+    const filename = await exportWorkOrders(params)
+    Message.success(`已导出：${filename}`)
+  } catch {
+    // 错误提示由请求层统一处理
+  } finally {
+    exporting.value = false
+  }
+}
+
+async function onDownloadTemplate(): Promise<void> {
+  templateLoading.value = true
+  try {
+    const filename = await downloadWorkOrderTemplate()
+    Message.success(`已下载：${filename}`)
+  } catch {
+    // 错误提示由请求层统一处理
+  } finally {
+    templateLoading.value = false
+  }
+}
+
+function triggerImport(): void {
+  fileInput.value?.click()
+}
+
+/** 选文件后上传，进度复用同一条消息 */
+async function onFileChange(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = '' // 清空以便重复选择同一文件
+  if (!file) return
+
+  importing.value = true
+  const progressId = 'wo-import-progress'
+  let loadingHandle: ReturnType<typeof Message.loading> | undefined
+  try {
+    loadingHandle = Message.loading({ id: progressId, content: '正在导入 0%' })
+    const result = await importWorkOrders(file, (e) => {
+      Message.loading({
+        id: progressId,
+        content: `正在导入 ${Math.round((e.progress || 0) * 100)}%`,
+      })
+    })
+    Message.success({
+      id: progressId,
+      content: `导入完成：成功 ${result.success} 条，失败 ${result.fail} 条`,
+    })
+    void loadOrders()
+  } catch {
+    loadingHandle?.close()
+  } finally {
+    importing.value = false
+  }
+}
 
 // ============ 查询条件（点「查询」才生效） ============
 const query = reactive({
@@ -262,7 +320,7 @@ const filtered = computed(() => {
   const q = applied.value
   const from = q.dates[0] ? String(q.dates[0]).slice(0, 10) : ''
   const to = q.dates[1] ? String(q.dates[1]).slice(0, 10) : ''
-  return allOrders.filter((o) => {
+  return allOrders.value.filter((o) => {
     if (q.no && !o.id.toLowerCase().includes(q.no.toLowerCase())) return false
     if (q.name && !o.name.toLowerCase().includes(q.name.toLowerCase())) return false
     if (q.line && o.line !== q.line) return false
@@ -282,19 +340,17 @@ const paged = computed(() => {
 })
 
 // ============ 展示辅助 ============
-function heroStats() {
-  return [
-    { label: '工单总数', value: allOrders.length, color: 'var(--cyan)' },
-    { label: '生产中', value: allOrders.filter((o) => o.status === '生产中').length, color: 'var(--blue)' },
-    { label: '待排产', value: allOrders.filter((o) => o.status === '待排产').length, color: 'var(--amber)' },
-    { label: '已完工', value: allOrders.filter((o) => o.status === '已完工').length, color: 'var(--green)' },
-  ]
-}
-const heroStatsView = heroStats()
+// 用 computed 而非一次性取值：接口数据返回后统计卡片要跟着更新
+const heroStatsView = computed(() => [
+  { label: '工单总数', value: allOrders.value.length, color: 'var(--cyan)' },
+  { label: '生产中', value: allOrders.value.filter((o) => o.status === '生产中').length, color: 'var(--blue)' },
+  { label: '待排产', value: allOrders.value.filter((o) => o.status === '待排产').length, color: 'var(--amber)' },
+  { label: '已完工', value: allOrders.value.filter((o) => o.status === '已完工').length, color: 'var(--green)' },
+])
 
 function tabCount(tab: string): number {
   const v = tabValue(tab)
-  return v ? allOrders.filter((o) => o.status === v).length : allOrders.length
+  return v ? allOrders.value.filter((o) => o.status === v).length : allOrders.value.length
 }
 function progressOf(o: WorkOrder): number {
   return o.qty ? Math.round((o.done / o.qty) * 100) : 0
@@ -608,6 +664,20 @@ const columns = [
     :deep(.arco-pagination-options) {
       color: var(--text-dim);
     }
+  }
+
+  .wo-list-tools {
+    display: flex;
+    gap: 8px;
+
+    :deep(.arco-btn) {
+      border-color: var(--line);
+      background: var(--bg-stage);
+      color: var(--text-dim);
+    }
+  }
+  .wo-hidden-file {
+    display: none;
   }
 }
 </style>

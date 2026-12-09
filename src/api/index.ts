@@ -1,0 +1,46 @@
+/**
+ * API 统一出口
+ * 页面统一从 '@/api' 引入接口，不直接依赖 request 或 mock 实现。
+ */
+import { get, post, exportFile, uploadFile } from './request'
+import type {
+  DashboardData, HomeRealtime, ProductionOverview,
+  WorkOrder, WorkOrderQuery, WorkOrderImportResult,
+  LoginPayload, LoginResult, UploadProgressHandler,
+} from './types'
+
+/** 大屏 / 驾驶舱数据（每次调用返回推进后的最新快照） */
+export const getDashboard = () => get<DashboardData>('/dashboard')
+
+/** 首页实时区数据 */
+export const getHomeRealtime = () => get<HomeRealtime>('/home/realtime')
+
+/** 产线总览数据 */
+export const getProductionOverview = () => get<ProductionOverview>('/production/overview')
+
+/** 工单列表 */
+export const getWorkOrders = () => get<WorkOrder[]>('/workorders')
+
+/** 登录 */
+export const loginApi = (payload: LoginPayload) => post<LoginResult>('/auth/login', payload)
+
+// ============ 文件：导出 / 下载 / 上传 ============
+
+/** 按当前筛选条件导出工单，返回保存的文件名 */
+export const exportWorkOrders = (params?: WorkOrderQuery) =>
+  exportFile('/export/workorders', params)
+
+/** 导出产线总览报表 */
+export const exportProductionReport = () => exportFile('/export/production')
+
+/** 下载工单导入模板 */
+export const downloadWorkOrderTemplate = () => exportFile('/download/template')
+
+/** 上传工单文件并导入 */
+export const importWorkOrders = (file: File, onProgress?: UploadProgressHandler) =>
+  uploadFile<WorkOrderImportResult>('/upload/workorders', file, onProgress)
+
+/** 底层文件工具：需要自行处理 Blob 或文件名时使用 */
+export { downloadFile, exportFile, uploadFile, parseFilename } from './request'
+
+export type * from './types'

@@ -188,6 +188,10 @@ export function buildEnergyOption(energy: Array<{ name: string; value: number }>
 
 export function buildRadarOption(radar: Array<{ name: string; value: number; max: number }>): EChartsOption {
   const light = isSceneLight.value
+  // 接口返回前 radar 为空：ECharts 对空 indicator 会抛错，用占位维度兜底
+  const safeRadar = radar.length
+    ? radar
+    : [{ name: '加载中', value: 0, max: 100 }, { name: '', value: 0, max: 100 }, { name: '', value: 0, max: 100 }]
   return {
     animationDuration: 700,
     tooltip: { ...tooltip() },
@@ -195,7 +199,7 @@ export function buildRadarOption(radar: Array<{ name: string; value: number; max
       center: ['50%', '52%'],
       radius: '63%',
       splitNumber: 4,
-      indicator: radar.map((item) => ({ name: item.name, max: item.max })),
+      indicator: safeRadar.map((item) => ({ name: item.name, max: item.max })),
       axisName: { color: theme('#5b7185', '#8fb4d0'), fontSize: 11 },
       axisLine: { lineStyle: { color: axisLine() } },
       splitLine: { lineStyle: { color: light ? 'rgba(42, 96, 140, 0.16)' : 'rgba(72, 150, 200, 0.2)' } },
@@ -213,7 +217,7 @@ export function buildRadarOption(radar: Array<{ name: string; value: number; max
         symbolSize: 4,
         data: [
           {
-            value: radar.map((item) => item.value),
+            value: safeRadar.map((item) => item.value),
             name: '设备健康度',
             lineStyle: { color: theme('#0891b2', '#2ce3ff'), width: 2 },
             itemStyle: { color: theme('#0891b2', '#2ce3ff') },

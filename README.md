@@ -17,6 +17,7 @@
 | UI 组件库 | Arco Design Vue | 布局、菜单、表格、表单、分页、弹层等 |
 | 3D 可视化 | Three.js | 数据驾驶舱 3D 地球、科技场景 |
 | 图表 | ECharts 5 | 折线、柱状、雷达、漏斗等动态图表 |
+| 网络请求 | Axios 1.22 | 分层封装 + 拦截器，支持 mock / 真实接口切换 |
 | 样式 | SCSS / CSS 变量 | 嵌套写法，主题色通过 CSS 变量全局联动 |
 
 ## 三、程序版本
@@ -34,6 +35,7 @@
 | three | 0.170.0 |
 | echarts | 5.6.0 |
 | @arco-design/web-vue | 2.59.0 |
+| axios | 1.22.0 |
 | sass | 1.108.2 |
 
 **开发依赖**
@@ -63,7 +65,41 @@ npm run preview  # 预览打包产物
 npm run typecheck # 仅类型检查
 ```
 
-## 五、仓库信息
+## 五、请求层与 Mock
+
+项目所有数据均通过 API 请求获取，当前由内置 mock 提供，无需后端即可运行。
+
+- 开关：`.env.development` / `.env.production` 中的 `VITE_USE_MOCK`
+  - `true`（默认）：走 `src/api/mock/` 的 mock 适配器，返回动态模拟数据
+  - `false`：走真实后端，地址取 `VITE_API_BASE_URL`
+- 目录结构：
+  ```
+  src/api/
+  ├── index.ts        # 统一出口，页面从这里引入接口
+  ├── request.ts      # axios 实例 + 拦截器（token 注入、响应解包、401 跳转）
+  ├── types.ts        # 通用响应结构与所有业务数据类型
+  ├── mock/
+  │   ├── data.ts     # mock 数据生成（保留原有动态波动逻辑）
+  │   └── adapter.ts  # mock 适配器，按 URL 分发
+  ```
+- 已有接口：`getDashboard`、`getHomeRealtime`、`getProductionOverview`、`getWorkOrders`、`loginApi`
+- 文件类接口：
+
+  | 方法 | 接口 | 说明 |
+  | --- | --- | --- |
+  | `exportWorkOrders(params?)` | GET `/export/workorders` | 按当前筛选条件导出工单 CSV |
+  | `exportProductionReport()` | GET `/export/production` | 导出产线总览 CSV |
+  | `downloadWorkOrderTemplate()` | GET `/download/template` | 下载工单导入模板 |
+  | `importWorkOrders(file, onProgress?)` | POST `/upload/workorders` | 上传并导入工单，支持进度回调 |
+
+- 文件请求通道：`downloadFile()` 返回 `{ blob, filename }`，`exportFile()` 在此基础上自动触发浏览器保存，`saveBlob()` / `parseFilename()` 为底层工具。文件名从 `Content-Disposition` 解析，兼容 `filename*=UTF-8''`。
+- 接入真实后端时：把 `VITE_USE_MOCK` 改为 `false`、配置 `VITE_API_BASE_URL`，页面代码无需改动（接口路径与 mock 保持一致）。
+  - 下载 / 导出接口需在响应头返回 `Content-Disposition`，否则使用调用方传入的默认文件名。
+  - 上传接口字段名固定为 `file`，返回 `{ code, message, data }`，`data` 为导入统计。
+  - 文件请求超时 60 秒，普通 JSON 请求 10 秒。
+- 约定：后端统一响应格式为 `{ code, message, data }`，`code === 0` 表示成功。
+
+## 六、仓库信息
 
 - 远程仓库：https://github.com/songTTeng/SmartPulse.git
 - 当前分支：`dev`

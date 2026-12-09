@@ -11,12 +11,3 @@ export function setToken(token: string): void {
 export function removeToken(): void {
   localStorage.removeItem(TOKEN_KEY)
 }
-
-/** 演示登录：任意非空账号 + 密码 123456 即可通过 */
-export function login(username: string, password: string): boolean {
-  if (username.trim() && password === '123456') {
-    setToken(`${username}-${Date.now()}`)
-    return true
-  }
-  return false
-}
