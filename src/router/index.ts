@@ -8,13 +8,21 @@ import { getPageItems, type MenuItem } from '@/config/menu'
  *   - 默认指向通用占位页 ModulePlaceholderView
  *   - 有特殊页面的菜单，在 SPECIAL_VIEWS 里按 key 指定组件即可
  *   - 新增普通页面请用 PageContainer 包裹，保持和首页一致的四周留白
+ *
+ * views 目录按菜单业务域分组，新增页面请放入对应文件夹：
+ *   login/      登录页            home/       首页
+ *   cockpit/    数据驾驶舱        production/ 生产管理
+ *   device/     设备管理          energy/     能源管理
+ *   quality/    质量管理          system/     系统管理
+ *   common/     通用占位页（无专属页面的菜单自动使用它）
  */
 const SPECIAL_VIEWS: Record<string, RouteRecordRaw['component']> = {
-  Home: () => import('@/views/HomeView.vue'),
-  ProductionOverview: () => import('@/views/ProductionOverviewView.vue'),
+  Home: () => import('@/views/home/HomeView.vue'),
+  ProductionOverview: () => import('@/views/production/ProductionOverviewView.vue'),
+  WorkOrder: () => import('@/views/production/WorkOrderView.vue'),
 }
 
-const PlaceholderView = () => import('@/views/ModulePlaceholderView.vue')
+const PlaceholderView = () => import('@/views/common/ModulePlaceholderView.vue')
 
 // 路由 path 用 key 的小写形式（如 Home -> /home），兼容既有地址
 const toPath = (key: string) => key.toLowerCase()
@@ -32,13 +40,13 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/login',
     name: 'Login',
-    component: () => import('@/views/LoginFactoryView.vue'),
+    component: () => import('@/views/login/LoginFactoryView.vue'),
     meta: { title: '登录', public: true },
   },
   {
     path: '/login-factory',
     name: 'LoginFactory',
-    component: () => import('@/views/LoginFactoryView.vue'),
+    component: () => import('@/views/login/LoginFactoryView.vue'),
     meta: { title: '数字工厂登录', public: true },
   },
   {
@@ -51,7 +59,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'cockpit',
         name: 'Cockpit',
-        component: () => import('@/views/CockpitView.vue'),
+        component: () => import('@/views/cockpit/CockpitView.vue'),
         meta: { title: '数据驾驶舱' },
       },
       ...buildMenuRoutes(getPageItems()),

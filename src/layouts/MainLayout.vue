@@ -162,7 +162,7 @@ function onMenuClick(key: string | number) {
 
 // 悬浮时预加载驾驶舱 chunk，点击到全屏之间不会因为动态导入耗时而丢失用户手势
 function preloadCockpit() {
-  import('@/views/CockpitView.vue')
+  import('@/views/cockpit/CockpitView.vue')
 }
 
 /** 等待驾驶舱根节点挂载：路由 push 完成后组件可能还没渲染完 */

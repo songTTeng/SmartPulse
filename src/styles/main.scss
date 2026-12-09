@@ -317,7 +317,7 @@ button {
   }
 }
 
-/* ============ 登录页样式已迁移至 views/LoginView.vue (scoped) ============ */
+/* ============ 登录页样式已迁移至 views/login/LoginView.vue (scoped) ============ */
 
 /* ============ 首页 ============ */
 .home-page {
@@ -1388,15 +1388,21 @@ html.theme-light {
   .module-placeholder,
   .po-hero,
   .po-kpi,
-  .po-section {
+  .po-section,
+  .wo-hero,
+  .wo-query,
+  .wo-list {
     border-color: rgba(42, 96, 140, 0.2);
     box-shadow: 0 2px 10px rgba(15, 43, 70, 0.05);
   }
 
-  // 产线总览面板在浅色下去掉深色主题的顶部装饰线，避免白底上显脏
+  // 产线总览 / 工单管理面板在浅色下去掉深色主题的顶部装饰线，避免白底上显脏
   .po-hero,
   .po-kpi,
-  .po-section {
+  .po-section,
+  .wo-hero,
+  .wo-query,
+  .wo-list {
     &::before {
       display: none;
     }
