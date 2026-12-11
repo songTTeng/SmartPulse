@@ -83,6 +83,28 @@ npm run typecheck # 仅类型检查
   │   └── adapter.ts  # mock 适配器，按 URL 分发
   ```
 - 已有接口：`getDashboard`、`getHomeRealtime`、`getProductionOverview`、`getWorkOrders`、`loginApi`
+- 菜单管理接口：
+
+  | 方法 | 接口 | 说明 |
+  | --- | --- | --- |
+  | `getMenus()` | GET `/menus` | 菜单列表（扁平化，含层级） |
+  | `updateMenuApi(payload)` | POST `/menus/update` | 编辑标题 / 排序 / 启用状态；带 `parentKey` 时移动菜单 |
+  | `reorderMenus(keys)` | POST `/menus/reorder` | 同级排序 |
+  | `createMenuApi(payload)` | POST `/menus/create` | 新增菜单（key 唯一，父级需存在） |
+  | `resetMenus()` | POST `/menus/reset` | 恢复默认配置（同时清除新增项） |
+
+- 角色与用户权限接口：
+
+  | 方法 | 接口 | 说明 |
+  | --- | --- | --- |
+  | `getRoles()` | GET `/roles` | 角色列表（含授权的菜单 key） |
+  | `getUsers()` | GET `/users` | 用户列表 |
+  | `getCurrentUser()` | GET `/user/current` | 当前用户（含角色名） |
+  | `updateRoleMenus(payload)` | POST `/roles/menus` | 保存角色的菜单授权 |
+  | `updateUserRole(payload)` | POST `/users/role` | 变更用户角色 |
+  | `switchUser(id)` | POST `/user/switch` | 切换当前用户 |
+  | `resetAccess()` | POST `/access/reset` | 恢复默认角色与用户 |
+
 - 文件类接口：
 
   | 方法 | 接口 | 说明 |
@@ -92,11 +114,14 @@ npm run typecheck # 仅类型检查
   | `downloadWorkOrderTemplate()` | GET `/download/template` | 下载工单导入模板 |
   | `importWorkOrders(file, onProgress?)` | POST `/upload/workorders` | 上传并导入工单，支持进度回调 |
 
-- 文件请求通道：`downloadFile()` 返回 `{ blob, filename }`，`exportFile()` 在此基础上自动触发浏览器保存，`saveBlob()` / `parseFilename()` 为底层工具。文件名从 `Content-Disposition` 解析，兼容 `filename*=UTF-8''`。
+- 文件请求通道：`downloadFile()` 返回 `{ blob, filename }`，`exportFile()` 在此基础上自动触发浏览器保存，`parseFilename()` 为底层工具。文件名从 `Content-Disposition` 解析，兼容 `filename*=UTF-8''`。
 - 接入真实后端时：把 `VITE_USE_MOCK` 改为 `false`、配置 `VITE_API_BASE_URL`，页面代码无需改动（接口路径与 mock 保持一致）。
   - 下载 / 导出接口需在响应头返回 `Content-Disposition`，否则使用调用方传入的默认文件名。
   - 上传接口字段名固定为 `file`，返回 `{ code, message, data }`，`data` 为导入统计。
   - 文件请求超时 60 秒，普通 JSON 请求 10 秒。
+- 菜单管理：标题/排序/启用存 localStorage（`smartpulse-menu-overrides`），新增项存 `smartpulse-custom-menus`，移动记录存 `smartpulse-menu-parents`（key → 新 parentKey）；左侧菜单与路由读取应用后的配置，保存后生效。菜单标识 `key` 是路由标识，不可修改。列表点击分组可展开 / 收起子菜单，查询时自动展开命中项。
+- 移动菜单：在「编辑」弹窗的「上级菜单」里改选即可移动（跨分组或移到顶级）；候选排除自身与自身后代以防成环，服务端再校验目标存在、必须是分组、不能移入自身子树；「恢复默认配置」同时清除移动记录。
+- 角色权限：角色与用户存 localStorage（`smartpulse-roles` / `smartpulse-users` / `smartpulse-current-user`）。角色勾选菜单 key，用户绑定角色，当前用户的角色决定左侧菜单与可达路由，切换用户后刷新生效。内置管理员固定拥有全部菜单且不可编辑；首页对所有角色开放；顶栏可随时切回管理员。
 - 约定：后端统一响应格式为 `{ code, message, data }`，`code === 0` 表示成功。
 
 ## 六、仓库信息

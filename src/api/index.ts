@@ -6,6 +6,8 @@ import { get, post, exportFile, uploadFile } from './request'
 import type {
   DashboardData, HomeRealtime, ProductionOverview,
   WorkOrder, WorkOrderQuery, WorkOrderImportResult,
+  MenuManageItem, MenuUpdatePayload, MenuCreatePayload,
+  SysRole, SysUser, CurrentUserView, RoleMenuPayload, UserRolePayload,
   LoginPayload, LoginResult, UploadProgressHandler,
 } from './types'
 
@@ -23,6 +25,45 @@ export const getWorkOrders = () => get<WorkOrder[]>('/workorders')
 
 /** 登录 */
 export const loginApi = (payload: LoginPayload) => post<LoginResult>('/auth/login', payload)
+
+// ============ 菜单管理 ============
+/** 菜单列表 */
+export const getMenus = () => get<MenuManageItem[]>('/menus')
+
+/** 编辑菜单（标题 / 排序 / 启用状态） */
+export const updateMenuApi = (payload: MenuUpdatePayload) => post<MenuManageItem>('/menus/update', payload)
+
+/** 同级菜单排序：传入调整后的 key 顺序 */
+export const reorderMenus = (keys: string[]) => post<MenuManageItem[]>('/menus/reorder', { keys })
+
+/** 新增菜单 */
+export const createMenuApi = (payload: MenuCreatePayload) => post<MenuManageItem[]>('/menus/create', payload)
+
+/** 恢复默认菜单配置 */
+export const resetMenus = () => post<MenuManageItem[]>('/menus/reset')
+
+// ============ 角色与用户权限 ============
+/** 角色列表 */
+export const getRoles = () => get<SysRole[]>('/roles')
+
+/** 用户列表 */
+export const getUsers = () => get<SysUser[]>('/users')
+
+/** 当前用户（含角色名） */
+export const getCurrentUser = () => get<CurrentUserView>('/user/current')
+
+/** 保存角色授权的菜单 */
+export const updateRoleMenus = (payload: RoleMenuPayload) => post<SysRole[]>('/roles/menus', payload)
+
+/** 变更用户角色 */
+export const updateUserRole = (payload: UserRolePayload) => post<SysUser[]>('/users/role', payload)
+
+/** 切换当前用户 */
+export const switchUser = (id: string) => post<CurrentUserView>('/user/switch', { id })
+
+/** 恢复默认角色与用户 */
+export const resetAccess = () =>
+  post<{ roles: SysRole[]; users: SysUser[]; current: CurrentUserView }>('/access/reset')
 
 // ============ 文件：导出 / 下载 / 上传 ============
 

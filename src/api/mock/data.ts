@@ -9,7 +9,17 @@ import type {
   DashboardData, HomeRealtime, ProductionOverview,
   WorkOrder, WorkOrderQuery, OrderStatus, OrderPriority,
   LoginPayload, LoginResult, WorkOrderImportResult,
+  MenuManageItem, MenuUpdatePayload, MenuCreatePayload,
 } from '../types'
+import type { MenuItem, MenuOverride } from '../../config/menu'
+import {
+  getBaseMenuConfig, flattenMenu, findMenuPath, loadCustomMenus, saveCustomMenus,
+  loadMenuOverrides, saveMenuOverrides, loadParentOverrides, saveParentOverrides, resetMenuOverrides,
+} from '../../config/menu'
+import {
+  loadRoles, saveRoles, loadUsers, saveUsers, getCurrentUser, setCurrentUserId, resetAccessConfig,
+} from '../../config/permission'
+import type { SysRole, SysUser, CurrentUserView, RoleMenuPayload, UserRolePayload } from '../types'
 
 const pad = (v: number) => String(v).padStart(2, '0')
 const clockLabel = () => new Date().toTimeString().slice(0, 8)
@@ -383,4 +393,147 @@ export function importWorkOrders(formData: FormData): WorkOrderImportResult {
     fail,
     errors: Array.from({ length: fail }, (_, i) => ({ row: i + 2, message: '必填字段缺失' })),
   }
+}
+
+// ============ 菜单管理 ============
+/** 菜单列表：基础配置（含新增项）扁平化后应用本地覆盖项 */
+export function fetchMenus(): MenuManageItem[] {
+  const overrides = new Map(loadMenuOverrides().map((o) => [o.key, o]))
+  const result: MenuManageItem[] = []
+  const walk = (list: MenuItem[], parentKey: string, level: number) => {
+    // 同级按 order 排列，上移/下移后列表顺序跟着变
+    const sorted = [...list].sort((a, b) =>
+      (overrides.get(a.key)?.order ?? list.indexOf(a)) - (overrides.get(b.key)?.order ?? list.indexOf(b))
+    )
+    sorted.forEach((item) => {
+      const override = overrides.get(item.key)
+      result.push({
+        key: item.key,
+        title: override?.title ?? item.title,
+        parentKey,
+        level,
+        type: item.type === 'group' ? 'group' : 'item',
+        order: override?.order ?? list.indexOf(item),
+        enabled: override?.enabled ?? true,
+      })
+      if (item.children?.length) walk(item.children, item.key, level + 1)
+    })
+  }
+  walk(getBaseMenuConfig(), '', 0)
+  return result
+}
+
+/** 新增菜单：key 作为路由标识必须唯一，父级必须存在 */
+export function createMenu(payload: MenuCreatePayload): MenuManageItem[] {
+  const key = payload.key.trim()
+  const title = payload.title.trim()
+  if (!key || !title) throw new Error('菜单标识和名称不能为空')
+  if (!/^[A-Za-z][A-Za-z0-9]*$/.test(key)) throw new Error('菜单标识只能使用字母和数字，且以字母开头')
+  if (flattenMenu(getBaseMenuConfig()).some((item) => item.key === key)) throw new Error(`菜单标识 ${key} 已存在`)
+  if (payload.parentKey && !flattenMenu(getBaseMenuConfig()).some((item) => item.key === payload.parentKey)) {
+    throw new Error('上级菜单不存在')
+  }
+  const list = loadCustomMenus()
+  list.push({ key, title, parentKey: payload.parentKey, type: payload.type })
+  saveCustomMenus(list)
+  return fetchMenus()
+}
+
+/** 保存编辑：改标题 / 排序 / 启用状态，parentKey 变化则移动菜单 */
+export function updateMenu(payload: MenuUpdatePayload): MenuManageItem {
+  // 停用自己的入口会导致无法再进入管理页
+  if (payload.key === 'MenuManage' && !payload.enabled) {
+    throw new Error('不能停用菜单管理自身')
+  }
+
+  // 父级变化 = 移动：校验目标存在、不能移到自身或自身后代
+  if (payload.parentKey !== undefined) {
+    const current = fetchMenus().find((item) => item.key === payload.key)
+    if (payload.parentKey && current && payload.parentKey !== current.parentKey) {
+      const base = getBaseMenuConfig()
+      const target = flattenMenu(base).find((item) => item.key === payload.parentKey)
+      if (!target) throw new Error('上级菜单不存在')
+      if (target.type !== 'group') throw new Error('上级菜单必须是分组')
+      // 目标如果在自身子树里，移动会形成环
+      const path = findMenuPath(payload.parentKey, base)
+      if (path.some((item) => item.key === payload.key)) throw new Error('不能移动到自身或其子菜单下')
+    }
+    const parents = loadParentOverrides().filter((o) => o.key !== payload.key)
+    parents.push({ key: payload.key, parentKey: payload.parentKey })
+    saveParentOverrides(parents)
+  }
+
+  const list = loadMenuOverrides()
+  const override: MenuOverride = {
+    key: payload.key,
+    title: payload.title,
+    order: payload.order,
+    enabled: payload.enabled,
+  }
+  const index = list.findIndex((o) => o.key === payload.key)
+  if (index >= 0) list[index] = override
+  else list.push(override)
+  saveMenuOverrides(list)
+  return fetchMenus().find((item) => item.key === payload.key)!
+}
+
+/** 同级排序：传入调整后的 key 顺序 */
+export function reorderMenus(keys: string[]): MenuManageItem[] {
+  const list = loadMenuOverrides()
+  keys.forEach((key, order) => {
+    const index = list.findIndex((o) => o.key === key)
+    if (index >= 0) list[index] = { ...list[index], order }
+    else list.push({ key, order })
+  })
+  saveMenuOverrides(list)
+  return fetchMenus()
+}
+
+/** 恢复默认配置 */
+export function resetMenus(): MenuManageItem[] {
+  resetMenuOverrides()
+  return fetchMenus()
+}
+
+// ============ 角色与用户权限 ============
+export function fetchRoles(): SysRole[] {
+  return loadRoles()
+}
+
+export function fetchUsers(): SysUser[] {
+  return loadUsers()
+}
+
+export function fetchCurrentUser(): CurrentUserView {
+  return getCurrentUser()
+}
+
+/** 保存角色菜单授权：内置管理员固定拥有全部菜单 */
+export function saveRoleMenus(payload: RoleMenuPayload): SysRole[] {
+  const role = loadRoles().find((r) => r.id === payload.id)
+  if (!role) throw new Error('角色不存在')
+  if (role.builtin) throw new Error('内置管理员角色权限不可修改')
+  const list = loadRoles().map((r) => (r.id === payload.id ? { ...r, menuKeys: payload.menuKeys } : r))
+  saveRoles(list)
+  return list
+}
+
+export function changeUserRole(payload: UserRolePayload): SysUser[] {
+  if (!loadRoles().some((r) => r.id === payload.roleId)) throw new Error('角色不存在')
+  const list = loadUsers().map((u) => (u.id === payload.id ? { ...u, roleId: payload.roleId } : u))
+  saveUsers(list)
+  return list
+}
+
+/** 切换当前用户：停用的用户不能登录 */
+export function switchCurrentUser(id: string): CurrentUserView {
+  const user = loadUsers().find((u) => u.id === id)
+  if (!user || user.status !== 'active') throw new Error('用户不存在或已停用')
+  setCurrentUserId(id)
+  return getCurrentUser()
+}
+
+export function resetAccess(): { roles: SysRole[]; users: SysUser[]; current: CurrentUserView } {
+  resetAccessConfig()
+  return { roles: loadRoles(), users: loadUsers(), current: getCurrentUser() }
 }

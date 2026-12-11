@@ -8,10 +8,14 @@ import type {
   AxiosResponse,
   InternalAxiosRequestConfig,
 } from 'axios'
-import type { ApiResult, WorkOrderQuery } from '../types'
+import type {
+  ApiResult, WorkOrderQuery, MenuUpdatePayload, MenuCreatePayload, RoleMenuPayload, UserRolePayload,
+} from '../types'
 import {
   fetchDashboard, fetchHomeRealtime, fetchProduction, fetchWorkOrders, fetchLogin,
   exportWorkOrders, exportProductionReport, downloadWorkOrderTemplate, importWorkOrders,
+  fetchMenus, updateMenu, reorderMenus, resetMenus, createMenu,
+  fetchRoles, fetchUsers, fetchCurrentUser, saveRoleMenus, changeUserRole, switchCurrentUser, resetAccess,
 } from './data'
 
 type Handler = (config: InternalAxiosRequestConfig) => unknown
@@ -36,6 +40,18 @@ const handlers: Record<string, Handler> = {
   '/export/production': () => exportProductionReport(),
   '/download/template': () => downloadWorkOrderTemplate(),
   '/upload/workorders': (config) => importWorkOrders(config.data as FormData),
+  '/menus': fetchMenus,
+  '/menus/update': (config) => updateMenu(JSON.parse(config.data || '{}') as MenuUpdatePayload),
+  '/menus/reorder': (config) => reorderMenus((JSON.parse(config.data || '{}') as { keys: string[] }).keys),
+  '/menus/reset': () => resetMenus(),
+  '/menus/create': (config) => createMenu(JSON.parse(config.data || '{}') as MenuCreatePayload),
+  '/roles': fetchRoles,
+  '/users': fetchUsers,
+  '/user/current': fetchCurrentUser,
+  '/roles/menus': (config) => saveRoleMenus(JSON.parse(config.data || '{}') as RoleMenuPayload),
+  '/users/role': (config) => changeUserRole(JSON.parse(config.data || '{}') as UserRolePayload),
+  '/user/switch': (config) => switchCurrentUser((JSON.parse(config.data || '{}') as { id: string }).id),
+  '/access/reset': () => resetAccess(),
 }
 
 /** 模拟网络延迟，让 loading 状态真实可见 */

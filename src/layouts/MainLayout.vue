@@ -26,7 +26,7 @@
         v-model:open-keys="openKeys"
         @menu-item-click="onMenuClick"
       >
-        <MenuTree v-for="item in menuConfig" :key="item.key" :item="item" />
+        <MenuTree v-for="item in effectiveMenu" :key="item.key" :item="item" />
       </a-menu>
 
       <div v-if="!collapsed" class="sider-footer">V2.4.0 · INDUSTRIAL IOT</div>
@@ -94,7 +94,26 @@
             </template>
           </a-popover>
           <span class="header-status"><i class="status-dot" />系统运行正常</span>
-          <span class="header-user">管理员</span>
+          <!-- 顶部可直接切换用户，避免角色收紧菜单后无法回到用户管理页 -->
+          <a-popover trigger="click" position="br" title="切换用户">
+            <button class="header-user">
+              {{ currentUser.name }}
+              <span class="header-user-role">{{ currentUser.roleName }}</span>
+            </button>
+            <template #content>
+              <div class="header-user-menu">
+                <button
+                  v-for="u in userOptions"
+                  :key="u.id"
+                  class="header-user-option"
+                  @click="onSwitchUser(u.id)"
+                >
+                  <span>{{ u.name }}</span>
+                  <span class="header-user-option-role">{{ roleNameOf(u.roleId) }}</span>
+                </button>
+              </div>
+            </template>
+          </a-popover>
           <a-button size="mini" type="text" @click="logout">
             <template #icon><IconExport /></template>
             退出登录
@@ -110,13 +129,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Message } from '@arco-design/web-vue'
 import { IconMenuFold, IconMenuUnfold, IconExport, IconDown, IconCheck, IconFullscreen } from '@arco-design/web-vue/es/icon'
 import { removeToken } from '@/utils/auth'
 import { bgColor, bgPresets, isLightBg, setBackgroundColor, resetBackground } from '@/composables/useAppBackground'
-import { menuConfig, findMenuPath } from '@/config/menu'
+import { getEffectiveMenuConfig, findMenuPath } from '@/config/menu'
 import { setCockpitReturnPath } from '@/composables/useCockpitReturn'
+import { getRoles, getUsers, getCurrentUser, switchUser } from '@/api'
+import type { SysRole, SysUser, CurrentUserView } from '@/api/types'
 import MenuTree from '@/components/MenuTree.vue'
 import logoMark from '@/assets/logo-mark.svg'
 import logoFull from '@/assets/logo-full.svg'
@@ -125,10 +147,43 @@ import logoFullLight from '@/assets/logo-full-light.svg'
 const route = useRoute()
 const router = useRouter()
 const collapsed = ref(false)
+// 菜单配置在模块初始化时应用一次，菜单管理页保存后刷新页面生效
+const effectiveMenu = getEffectiveMenuConfig()
+
+// 顶栏可快速切回管理员，避免角色收紧菜单后无法回到用户管理页
+const currentUser = ref<CurrentUserView>({
+  id: '', name: '-', account: '', roleId: '', roleName: '-', status: 'active',
+})
+const userOptions = ref<SysUser[]>([])
+const roles = ref<SysRole[]>([])
+onMounted(async () => {
+  try {
+    const [me, list, roleList] = await Promise.all([getCurrentUser(), getUsers(), getRoles()])
+    currentUser.value = me
+    userOptions.value = list
+    roles.value = roleList
+  } catch {
+    // 加载失败时保留默认显示
+  }
+})
+
+function roleNameOf(id: string): string {
+  return roles.value.find((r) => r.id === id)?.name ?? id
+}
+
+async function onSwitchUser(id: string): Promise<void> {
+  try {
+    await switchUser(id)
+    Message.success('已切换用户，正在刷新')
+    window.setTimeout(() => location.reload(), 300)
+  } catch {
+    // 错误提示由请求层统一处理
+  }
+}
 
 // 面包屑：按菜单配置的层级链路生成（如 生产管理 / 排程调度 / 计划看板）
 const breadcrumbs = computed(() => {
-  const path = findMenuPath(String(route.name))
+  const path = findMenuPath(String(route.name), effectiveMenu)
   if (path.length) {
     return path.map((item, index) => ({
       key: item.key,
@@ -340,5 +395,46 @@ function logout() {
       color: var(--cyan);
     }
   }
+}
+
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover { border-color: var(--cyan); color: var(--cyan); }
+  .header-user-role { color: var(--text-dim); font-size: 11px; }
+}
+
+.header-user-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 170px;
+
+  .header-user-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover { background: var(--menu-hover-bg); }
+  }
+  .header-user-option-role { color: var(--text-dim); font-size: 11px; }
 }
 </style>

@@ -1,4 +1,5 @@
 import type { Component } from 'vue'
+import { getAllowedMenuKeys } from './permission'
 import {
   IconHome,
   IconApps,
@@ -17,6 +18,7 @@ import {
   IconExperiment,
   IconCodeSandbox,
   IconNotification,
+  IconMenu,
 } from '@arco-design/web-vue/es/icon'
 
 /**
@@ -98,6 +100,7 @@ export const menuConfig: MenuItem[] = [
     icon: IconSettings,
     type: 'group',
     children: [
+      { key: 'MenuManage', title: '菜单管理', icon: IconMenu, type: 'item' },
       { key: 'UserManage', title: '用户管理', icon: IconUser, type: 'item' },
       { key: 'RoleManage', title: '角色权限', icon: IconSafe, type: 'item' },
       {
@@ -147,4 +150,138 @@ export function findMenuPath(key: string, items: MenuItem[] = menuConfig): MenuI
     return null
   }
   return walk(items, []) ?? []
+}
+
+// ============ 菜单可配置项（本地持久化） ============
+// 菜单管理的编辑结果存到这里，左侧菜单与路由都读取应用后的配置。
+// key 是路由标识，不允许修改；只允许改标题、排序和启用状态。
+export interface MenuOverride {
+  key: string
+  title?: string
+  order?: number
+  enabled?: boolean
+}
+
+const OVERRIDE_KEY = 'smartpulse-menu-overrides'
+
+/** 新增菜单项：存 key / 标题 / 父级 / 类型，图标由渲染端按需处理 */
+export interface CustomMenuItem {
+  key: string
+  title: string
+  parentKey: string
+  type: 'group' | 'item'
+}
+
+const CUSTOM_KEY = 'smartpulse-custom-menus'
+
+export function loadCustomMenus(): CustomMenuItem[] {
+  return JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]') as CustomMenuItem[]
+}
+
+export function saveCustomMenus(list: CustomMenuItem[]): void {
+  localStorage.setItem(CUSTOM_KEY, JSON.stringify(list))
+}
+
+/** 父级覆盖：移动菜单时只记录 key -> 新 parentKey，不改静态配置 */
+export interface MenuParentOverride {
+  key: string
+  parentKey: string
+}
+
+const PARENT_KEY = 'smartpulse-menu-parents'
+
+export function loadParentOverrides(): MenuParentOverride[] {
+  return JSON.parse(localStorage.getItem(PARENT_KEY) || '[]') as MenuParentOverride[]
+}
+
+export function saveParentOverrides(list: MenuParentOverride[]): void {
+  localStorage.setItem(PARENT_KEY, JSON.stringify(list))
+}
+
+/** 扁平节点：保留原始菜单项（含图标），并记录当前父级与同级顺序 */
+interface BaseNode {
+  key: string
+  item: MenuItem
+  parentKey: string
+  order: number
+}
+
+/** 静态配置 + 新增项 + 父级覆盖，组成路由与管理的统一基础树（不施加标题/启用覆盖与权限） */
+export function getBaseMenuConfig(): MenuItem[] {
+  const nodes: BaseNode[] = []
+  const flatten = (list: MenuItem[], parentKey: string) => {
+    list.forEach((item, index) => {
+      nodes.push({ key: item.key, item, parentKey, order: index })
+      if (item.children?.length) flatten(item.children, item.key)
+    })
+  }
+  flatten(menuConfig, '')
+  loadCustomMenus().forEach((item, index) => {
+    nodes.push({
+      key: item.key,
+      item: { key: item.key, title: item.title, type: item.type },
+      parentKey: item.parentKey,
+      order: 1000 + index, // 新增项排在同级静态项之后
+    })
+  })
+
+  // 应用移动结果：改写的父级覆盖原始父子关系
+  const parents = new Map(loadParentOverrides().map((o) => [o.key, o.parentKey]))
+  nodes.forEach((node) => {
+    const moved = parents.get(node.key)
+    if (moved !== undefined) node.parentKey = moved
+  })
+
+  const build = (parentKey: string): MenuItem[] =>
+    nodes
+      .filter((node) => node.parentKey === parentKey)
+      .sort((a, b) => a.order - b.order)
+      .map((node) => {
+        const children = build(node.key)
+        const item = { ...node.item }
+        if (children.length) item.children = children
+        else delete item.children
+        return item
+      })
+  return build('')
+}
+
+export function loadMenuOverrides(): MenuOverride[] {
+  return JSON.parse(localStorage.getItem(OVERRIDE_KEY) || '[]') as MenuOverride[]
+}
+
+export function saveMenuOverrides(list: MenuOverride[]): void {
+  localStorage.setItem(OVERRIDE_KEY, JSON.stringify(list))
+}
+
+export function resetMenuOverrides(): void {
+  localStorage.removeItem(OVERRIDE_KEY)
+  localStorage.removeItem(CUSTOM_KEY)
+  localStorage.removeItem(PARENT_KEY)
+}
+
+/** 应用本地配置与角色权限：隐藏停用/无权项、按 order 排序、覆盖标题 */
+export function getEffectiveMenuConfig(): MenuItem[] {
+  const overrides = new Map(loadMenuOverrides().map((o) => [o.key, o]))
+  const allowed = getAllowedMenuKeys()
+  const apply = (list: MenuItem[]): MenuItem[] => {
+    const sorted = list
+      .filter((item) => overrides.get(item.key)?.enabled !== false)
+      .map((item, index) => ({ item, index }))
+      .sort((a, b) => (overrides.get(a.item.key)?.order ?? a.index) - (overrides.get(b.item.key)?.order ?? b.index))
+      .map(({ item }) => item)
+    const result: MenuItem[] = []
+    for (const item of sorted) {
+      const children = item.children ? apply(item.children) : undefined
+      // 分组自身未勾选时，只要还有授权的子项就保留，否则子页面无处可达
+      if (allowed !== null && !allowed.includes(item.key) && !children?.length) continue
+      result.push({
+        ...item,
+        title: overrides.get(item.key)?.title ?? item.title,
+        children,
+      })
+    }
+    return result
+  }
+  return apply(getBaseMenuConfig())
 }

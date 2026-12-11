@@ -140,3 +140,34 @@ export interface WorkOrderImportResult {
   fail: number
   errors: Array<{ row: number; message: string }>
 }
+
+/** 菜单管理项（扁平化，带层级） */
+export interface MenuManageItem {
+  key: string
+  title: string
+  parentKey: string
+  level: number
+  type: 'group' | 'item'
+  order: number
+  enabled: boolean
+}
+
+/** 菜单编辑参数：key 是路由标识，不可修改；parentKey 变化表示移动菜单 */
+export interface MenuUpdatePayload {
+  key: string
+  title: string
+  order: number
+  enabled: boolean
+  parentKey?: string
+}
+
+/** 新增菜单参数：key 作为路由标识，需唯一 */
+export interface MenuCreatePayload {
+  key: string
+  title: string
+  parentKey: string
+  type: 'group' | 'item'
+}
+
+/** 角色与用户权限类型定义在 config/permission.ts，这里重导出供页面统一从 @/api 引入 */
+export type { SysRole, SysUser, CurrentUserView, RoleMenuPayload, UserRolePayload } from '../config/permission'
