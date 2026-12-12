@@ -21,6 +21,8 @@ const SPECIAL_VIEWS: Record<string, RouteRecordRaw['component']> = {
   Home: () => import('@/views/home/HomeView.vue'),
   ProductionOverview: () => import('@/views/production/ProductionOverviewView.vue'),
   WorkOrder: () => import('@/views/production/WorkOrderView.vue'),
+  PlanBoard: () => import('@/views/production/PlanBoardView.vue'),
+  Dispatch: () => import('@/views/production/TaskDispatchView.vue'),
   MenuManage: () => import('@/views/system/MenuManageView.vue'),
   UserManage: () => import('@/views/system/UserManageView.vue'),
 }

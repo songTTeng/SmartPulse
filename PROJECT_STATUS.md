@@ -39,6 +39,8 @@ git -C "E:/project/SmartPulse.git" status --short     # 查看改动
 8. **请求层与 Mock**：axios 实例、token 注入、401 跳转；`.env` 的 `VITE_USE_MOCK` 切换 mock / 真实接口；文件请求独立通道（Blob 下载、FormData 上传、Content-Disposition 文件名解析）。
 9. **菜单管理**：查询、配置（启用 / 排序）、编辑、**新增菜单**、分组展开收起、**编辑弹窗改上级目录实现移动**（跨分组 / 移到顶级，防成环校验）。配置写入 localStorage，刷新后左侧菜单与路由联动。
 10. **用户管理 + 角色权限**：4 个角色、4 个用户；角色勾选菜单权限 → 用户绑定角色 → 当前用户决定可见菜单与可达路由；顶栏可快速切换用户避免锁死。
+11. **计划看板**：四状态看板（待排产 / 已排产 / 生产中 / 已完成）、组合查询、导出 CSV、计划详情；卡片一键派发会带 `planId` 跳转到任务派发页。
+12. **任务派发**：新建 / 编辑派发、待接单 → 执行中 → 已完成状态流转（可撤销 / 恢复）、组合查询与导出、人员负载统计与点击筛选、逾期高亮；任务数据存 localStorage，撤销后计划可重新派发。
 
 ## 四、目录结构（src）
 
@@ -63,6 +65,7 @@ src/
   - `smartpulse-custom-menus`：新增菜单
   - `smartpulse-menu-parents`：菜单移动（key → parentKey）
   - `smartpulse-roles` / `smartpulse-users` / 当前用户键：角色权限
+  - `smartpulse-dispatch-tasks`：任务派发列表（新建 / 编辑 / 状态流转后持久化）
   - `app-bg-color-v2`：背景色
 - **恢复默认**：菜单管理的“恢复默认配置”会清掉上述三项菜单配置；权限恢复在用户管理页。
 - **已知陷阱**：

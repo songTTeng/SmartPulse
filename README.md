@@ -83,6 +83,16 @@ npm run typecheck # 仅类型检查
   │   └── adapter.ts  # mock 适配器，按 URL 分发
   ```
 - 已有接口：`getDashboard`、`getHomeRealtime`、`getProductionOverview`、`getWorkOrders`、`loginApi`
+- 计划看板与任务派发接口：
+
+  | 方法 | 接口 | 说明 |
+  | --- | --- | --- |
+  | `getPlanBoard()` | GET `/plan-board` | 计划列表，含当前有效派发任务编号 |
+  | `getDispatchTasks()` | GET `/tasks` | 派发任务列表 |
+  | `createTaskApi(payload)` | POST `/tasks/create` | 新建派发（计划已被占用会拒绝） |
+  | `updateTaskApi(payload)` | POST `/tasks/update` | 编辑未结束任务的负责人 / 优先级 / 截止日期 / 备注 |
+  | `updateTaskStatusApi(payload)` | POST `/tasks/status` | 状态流转：待接单 → 执行中 → 已完成，可撤销 / 恢复 |
+
 - 菜单管理接口：
 
   | 方法 | 接口 | 说明 |
@@ -113,6 +123,8 @@ npm run typecheck # 仅类型检查
   | `exportProductionReport()` | GET `/export/production` | 导出产线总览 CSV |
   | `downloadWorkOrderTemplate()` | GET `/download/template` | 下载工单导入模板 |
   | `importWorkOrders(file, onProgress?)` | POST `/upload/workorders` | 上传并导入工单，支持进度回调 |
+  | `exportPlanBoard(params?)` | GET `/export/plans` | 按当前筛选条件导出计划看板 CSV |
+  | `exportDispatchTasks(params?)` | GET `/export/tasks` | 按当前筛选条件导出派发任务 CSV |
 
 - 文件请求通道：`downloadFile()` 返回 `{ blob, filename }`，`exportFile()` 在此基础上自动触发浏览器保存，`parseFilename()` 为底层工具。文件名从 `Content-Disposition` 解析，兼容 `filename*=UTF-8''`。
 - 接入真实后端时：把 `VITE_USE_MOCK` 改为 `false`、配置 `VITE_API_BASE_URL`，页面代码无需改动（接口路径与 mock 保持一致）。
@@ -121,6 +133,8 @@ npm run typecheck # 仅类型检查
   - 文件请求超时 60 秒，普通 JSON 请求 10 秒。
 - 菜单管理：标题/排序/启用存 localStorage（`smartpulse-menu-overrides`），新增项存 `smartpulse-custom-menus`，移动记录存 `smartpulse-menu-parents`（key → 新 parentKey）；左侧菜单与路由读取应用后的配置，保存后生效。菜单标识 `key` 是路由标识，不可修改。列表点击分组可展开 / 收起子菜单，查询时自动展开命中项。
 - 移动菜单：在「编辑」弹窗的「上级菜单」里改选即可移动（跨分组或移到顶级）；候选排除自身与自身后代以防成环，服务端再校验目标存在、必须是分组、不能移入自身子树；「恢复默认配置」同时清除移动记录。
+- 计划看板：按待排产 / 已排产 / 生产中 / 已完成四栏展示，支持组合查询与导出；卡片「派发任务」跳转到任务派发页并预填关联计划。任务改动存 localStorage（`smartpulse-dispatch-tasks`），撤销后计划重新可派发。
+- 任务派发：支持新建、编辑、开始 / 完成 / 撤销 / 恢复的状态流转；右侧人员负载按待处理任务数统计，点击负责人可筛选；逾期任务截止时间标红。
 - 角色权限：角色与用户存 localStorage（`smartpulse-roles` / `smartpulse-users` / `smartpulse-current-user`）。角色勾选菜单 key，用户绑定角色，当前用户的角色决定左侧菜单与可达路由，切换用户后刷新生效。内置管理员固定拥有全部菜单且不可编辑；首页对所有角色开放；顶栏可随时切回管理员。
 - 约定：后端统一响应格式为 `{ code, message, data }`，`code === 0` 表示成功。
 

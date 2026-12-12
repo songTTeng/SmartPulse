@@ -104,6 +104,86 @@ export interface WorkOrderQuery {
   endDate?: string
 }
 
+// ============ 计划看板 / 任务派发 ============
+
+export type PlanStatus = '待排产' | '已排产' | '生产中' | '已完成'
+
+/** 生产计划：taskId 由当前有效派发任务推导，已取消的任务不占用计划 */
+export interface ProductionPlan {
+  id: string
+  title: string
+  product: string
+  line: string
+  qty: number
+  done: number
+  status: PlanStatus
+  priority: OrderPriority
+  owner: string
+  planStart: string
+  planEnd: string
+  taskId?: string
+}
+
+/** 计划导出参数（与看板筛选条件一致） */
+export interface PlanQuery {
+  keyword?: string
+  line?: string
+  status?: string
+  priority?: string
+  startDate?: string
+  endDate?: string
+}
+
+export type TaskStatus = '待接单' | '执行中' | '已完成' | '已取消'
+
+/** 派发任务 */
+export interface DispatchTask {
+  id: string
+  planId: string
+  title: string
+  line: string
+  assignee: string
+  priority: OrderPriority
+  deadline: string
+  status: TaskStatus
+  progress: number
+  remark: string
+  createdAt: string
+}
+
+/** 任务导出参数（与任务页筛选条件一致） */
+export interface TaskQuery {
+  keyword?: string
+  assignee?: string
+  status?: string
+  priority?: string
+}
+
+/** 新建派发任务参数：标题留空时取计划标题 */
+export interface TaskDispatchPayload {
+  planId: string
+  assignee: string
+  priority: OrderPriority
+  deadline: string
+  remark: string
+  title?: string
+}
+
+/** 编辑派发任务参数：关联计划与任务标题创建后不再修改 */
+export interface TaskUpdatePayload {
+  id: string
+  assignee: string
+  priority: OrderPriority
+  deadline: string
+  remark: string
+}
+
+/** 任务状态流转参数 */
+export interface TaskStatusPayload {
+  id: string
+  status: TaskStatus
+}
+
 /** 登录请求 / 响应 */
 export interface LoginPayload {
   username: string

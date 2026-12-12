@@ -6,6 +6,8 @@ import { get, post, exportFile, uploadFile } from './request'
 import type {
   DashboardData, HomeRealtime, ProductionOverview,
   WorkOrder, WorkOrderQuery, WorkOrderImportResult,
+  ProductionPlan, PlanQuery, DispatchTask, TaskQuery,
+  TaskDispatchPayload, TaskUpdatePayload, TaskStatusPayload,
   MenuManageItem, MenuUpdatePayload, MenuCreatePayload,
   SysRole, SysUser, CurrentUserView, RoleMenuPayload, UserRolePayload,
   LoginPayload, LoginResult, UploadProgressHandler,
@@ -25,6 +27,22 @@ export const getWorkOrders = () => get<WorkOrder[]>('/workorders')
 
 /** 登录 */
 export const loginApi = (payload: LoginPayload) => post<LoginResult>('/auth/login', payload)
+
+// ============ 计划看板 / 任务派发 ============
+/** 计划看板列表（含当前有效派发任务编号） */
+export const getPlanBoard = () => get<ProductionPlan[]>('/plan-board')
+
+/** 派发任务列表 */
+export const getDispatchTasks = () => get<DispatchTask[]>('/tasks')
+
+/** 新建派发任务 */
+export const createTaskApi = (payload: TaskDispatchPayload) => post<DispatchTask>('/tasks/create', payload)
+
+/** 编辑未结束的派发任务 */
+export const updateTaskApi = (payload: TaskUpdatePayload) => post<DispatchTask[]>('/tasks/update', payload)
+
+/** 任务状态流转 */
+export const updateTaskStatusApi = (payload: TaskStatusPayload) => post<DispatchTask[]>('/tasks/status', payload)
 
 // ============ 菜单管理 ============
 /** 菜单列表 */
@@ -73,6 +91,12 @@ export const exportWorkOrders = (params?: WorkOrderQuery) =>
 
 /** 导出产线总览报表 */
 export const exportProductionReport = () => exportFile('/export/production')
+
+/** 按当前筛选条件导出计划看板 */
+export const exportPlanBoard = (params?: PlanQuery) => exportFile('/export/plans', params)
+
+/** 按当前筛选条件导出派发任务 */
+export const exportDispatchTasks = (params?: TaskQuery) => exportFile('/export/tasks', params)
 
 /** 下载工单导入模板 */
 export const downloadWorkOrderTemplate = () => exportFile('/download/template')

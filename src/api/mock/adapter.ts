@@ -9,11 +9,13 @@ import type {
   InternalAxiosRequestConfig,
 } from 'axios'
 import type {
-  ApiResult, WorkOrderQuery, MenuUpdatePayload, MenuCreatePayload, RoleMenuPayload, UserRolePayload,
+  ApiResult, WorkOrderQuery, PlanQuery, TaskQuery, TaskDispatchPayload, TaskUpdatePayload,
+  TaskStatusPayload, MenuUpdatePayload, MenuCreatePayload, RoleMenuPayload, UserRolePayload,
 } from '../types'
 import {
   fetchDashboard, fetchHomeRealtime, fetchProduction, fetchWorkOrders, fetchLogin,
   exportWorkOrders, exportProductionReport, downloadWorkOrderTemplate, importWorkOrders,
+  fetchPlans, fetchTasks, createTask, updateTask, updateTaskStatus, exportPlans, exportTasks,
   fetchMenus, updateMenu, reorderMenus, resetMenus, createMenu,
   fetchRoles, fetchUsers, fetchCurrentUser, saveRoleMenus, changeUserRole, switchCurrentUser, resetAccess,
 } from './data'
@@ -40,6 +42,13 @@ const handlers: Record<string, Handler> = {
   '/export/production': () => exportProductionReport(),
   '/download/template': () => downloadWorkOrderTemplate(),
   '/upload/workorders': (config) => importWorkOrders(config.data as FormData),
+  '/plan-board': fetchPlans,
+  '/tasks': fetchTasks,
+  '/tasks/create': (config) => createTask(JSON.parse(config.data || '{}') as TaskDispatchPayload),
+  '/tasks/update': (config) => updateTask(JSON.parse(config.data || '{}') as TaskUpdatePayload),
+  '/tasks/status': (config) => updateTaskStatus(JSON.parse(config.data || '{}') as TaskStatusPayload),
+  '/export/plans': (config) => exportPlans(config.params as PlanQuery | undefined),
+  '/export/tasks': (config) => exportTasks(config.params as TaskQuery | undefined),
   '/menus': fetchMenus,
   '/menus/update': (config) => updateMenu(JSON.parse(config.data || '{}') as MenuUpdatePayload),
   '/menus/reorder': (config) => reorderMenus((JSON.parse(config.data || '{}') as { keys: string[] }).keys),

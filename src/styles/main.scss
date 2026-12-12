@@ -1391,7 +1391,14 @@ html.theme-light {
   .po-section,
   .wo-hero,
   .wo-query,
-  .wo-list {
+  .wo-list,
+  .pb-hero,
+  .pb-query,
+  .pb-column,
+  .dt-hero,
+  .dt-query,
+  .dt-list,
+  .dt-load {
     border-color: rgba(42, 96, 140, 0.2);
     box-shadow: 0 2px 10px rgba(15, 43, 70, 0.05);
   }
@@ -1402,7 +1409,14 @@ html.theme-light {
   .po-section,
   .wo-hero,
   .wo-query,
-  .wo-list {
+  .wo-list,
+  .pb-hero,
+  .pb-query,
+  .pb-column,
+  .dt-hero,
+  .dt-query,
+  .dt-list,
+  .dt-load {
     &::before {
       display: none;
     }

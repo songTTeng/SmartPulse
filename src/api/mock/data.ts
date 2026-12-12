@@ -8,6 +8,8 @@
 import type {
   DashboardData, HomeRealtime, ProductionOverview,
   WorkOrder, WorkOrderQuery, OrderStatus, OrderPriority,
+  ProductionPlan, PlanStatus, PlanQuery,
+  DispatchTask, TaskStatus, TaskQuery, TaskDispatchPayload, TaskUpdatePayload, TaskStatusPayload,
   LoginPayload, LoginResult, WorkOrderImportResult,
   MenuManageItem, MenuUpdatePayload, MenuCreatePayload,
 } from '../types'
@@ -23,6 +25,10 @@ import type { SysRole, SysUser, CurrentUserView, RoleMenuPayload, UserRolePayloa
 
 const pad = (v: number) => String(v).padStart(2, '0')
 const clockLabel = () => new Date().toTimeString().slice(0, 8)
+const dayLabel = (offset = 0) => {
+  const d = new Date(Date.now() + offset * 86400000)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
 const jitter = (v: number, amount: number, decimals = 0) =>
   Number((v + (Math.random() - 0.45) * amount).toFixed(decimals))
 
@@ -393,6 +399,208 @@ export function importWorkOrders(formData: FormData): WorkOrderImportResult {
     fail,
     errors: Array.from({ length: fail }, (_, i) => ({ row: i + 2, message: '必填字段缺失' })),
   }
+}
+
+// ============ 计划看板 / 任务派发 ============
+const planLines = ['总装一线', '总装二线', '焊装线', '涂装线', '冲压线', '包装线']
+const pad3 = (n: number) => String(n).padStart(3, '0')
+
+let planList: ProductionPlan[] | null = null
+
+function buildPlans(): ProductionPlan[] {
+  const list: ProductionPlan[] = []
+  for (let i = 1; i <= 24; i++) {
+    const status = pick<PlanStatus>([
+      '待排产', '待排产', '已排产', '已排产', '生产中', '生产中', '生产中', '已完成',
+    ])
+    const qty = 1200 + Math.floor(rnd() * 8800)
+    const ratio = status === '已完成' ? 1 : status === '生产中' ? 0.2 + rnd() * 0.6 : 0
+    list.push({
+      id: `PP-2026-${pad3(i)}`,
+      title: `${pick(products)} · ${['量产', '试产', '补产'][Math.floor(rnd() * 3)]}计划`,
+      product: pick(products),
+      line: pick(planLines),
+      qty,
+      done: Math.floor(qty * ratio),
+      status,
+      priority: pick<OrderPriority>(['紧急', '高', '中', '中', '低']),
+      owner: pick(owners),
+      planStart: dayLabel((i % 7) - 3),
+      planEnd: dayLabel((i % 7) + 2),
+    })
+  }
+  return list
+}
+
+function fetchPlanList(): ProductionPlan[] {
+  if (!planList) planList = buildPlans()
+  return planList
+}
+
+const TASK_KEY = 'smartpulse-dispatch-tasks'
+
+/** 初始派发任务跟随计划生成，后续改动持久化在 localStorage */
+function buildTasks(): DispatchTask[] {
+  const list: DispatchTask[] = []
+  fetchPlanList().forEach((plan) => {
+    if (plan.status === '待排产') return
+    const status: TaskStatus = plan.status === '已完成'
+      ? '已完成'
+      : plan.status === '生产中'
+        ? pick<TaskStatus>(['执行中', '执行中', '待接单'])
+        : pick<TaskStatus>(['待接单', '执行中'])
+    list.push({
+      id: `DT-2026-${pad3(list.length + 1)}`,
+      planId: plan.id,
+      title: `执行：${plan.title}`,
+      line: plan.line,
+      assignee: plan.owner,
+      priority: plan.priority,
+      deadline: plan.planEnd,
+      status,
+      progress: status === '已完成' ? 100
+        : status === '执行中' ? Math.max(10, Math.round((plan.done / plan.qty) * 100)) : 0,
+      remark: '',
+      createdAt: plan.planStart,
+    })
+  })
+  return list
+}
+
+function loadTasks(): DispatchTask[] {
+  const raw = localStorage.getItem(TASK_KEY)
+  if (raw) return JSON.parse(raw) as DispatchTask[]
+  const list = buildTasks()
+  saveTasks(list)
+  return list
+}
+
+function saveTasks(list: DispatchTask[]): void {
+  localStorage.setItem(TASK_KEY, JSON.stringify(list))
+}
+
+/** 计划列表带上当前有效任务编号，取消过的任务不再占用计划 */
+export function fetchPlans(): ProductionPlan[] {
+  const active = new Map(
+    loadTasks().filter((t) => t.status !== '已取消').map((t) => [t.planId, t.id] as const),
+  )
+  return fetchPlanList().map((plan) => ({ ...plan, taskId: active.get(plan.id) }))
+}
+
+export function fetchTasks(): DispatchTask[] {
+  return structuredClone(loadTasks())
+}
+
+export function createTask(payload: TaskDispatchPayload): DispatchTask {
+  const plan = fetchPlanList().find((p) => p.id === payload.planId)
+  if (!plan) throw new Error('关联计划不存在')
+  if (plan.status === '已完成') throw new Error('已完工计划不能再派发任务')
+  if (loadTasks().some((t) => t.planId === plan.id && t.status !== '已取消')) {
+    throw new Error('该计划已有未取消的派发任务')
+  }
+  const assignee = payload.assignee.trim()
+  if (!assignee) throw new Error('请选择负责人')
+  if (!payload.deadline) throw new Error('请选择截止时间')
+
+  const now = new Date()
+  const task: DispatchTask = {
+    id: `DT-${String(now.getFullYear()).slice(2)}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad3(loadTasks().length + 1)}`,
+    planId: plan.id,
+    title: payload.title?.trim() || `执行：${plan.title}`,
+    line: plan.line,
+    assignee,
+    priority: payload.priority,
+    deadline: payload.deadline,
+    status: '待接单',
+    progress: 0,
+    remark: payload.remark?.trim() || '',
+    createdAt: dayLabel(),
+  }
+  saveTasks([task, ...loadTasks()])
+  return structuredClone(task)
+}
+
+export function updateTask(payload: TaskUpdatePayload): DispatchTask[] {
+  const list = loadTasks()
+  const task = list.find((t) => t.id === payload.id)
+  if (!task) throw new Error('任务不存在')
+  if (task.status === '已完成' || task.status === '已取消') throw new Error('已结束的任务不能编辑')
+  task.assignee = payload.assignee.trim() || task.assignee
+  task.priority = payload.priority
+  task.deadline = payload.deadline
+  task.remark = payload.remark?.trim() || ''
+  saveTasks(list)
+  return structuredClone(list)
+}
+
+const nextStatuses: Record<TaskStatus, TaskStatus[]> = {
+  待接单: ['执行中', '已取消'],
+  执行中: ['已完成', '已取消'],
+  已完成: [],
+  已取消: ['待接单'],
+}
+
+export function updateTaskStatus(payload: TaskStatusPayload): DispatchTask[] {
+  const list = loadTasks()
+  const task = list.find((t) => t.id === payload.id)
+  if (!task) throw new Error('任务不存在')
+  if (!nextStatuses[task.status].includes(payload.status)) {
+    throw new Error(`不能从「${task.status}」变为「${payload.status}」`)
+  }
+  task.status = payload.status
+  if (payload.status === '已完成') task.progress = 100
+  if (payload.status === '待接单') task.progress = 0
+  saveTasks(list)
+  return structuredClone(list)
+}
+
+/** 导出条件与页面筛选保持一致 */
+function filterPlans(list: ProductionPlan[], q: PlanQuery): ProductionPlan[] {
+  const text = q.keyword?.trim().toLowerCase() || ''
+  const from = q.startDate || ''
+  const to = q.endDate || ''
+  return list.filter((p) => {
+    if (text && !`${p.id} ${p.title} ${p.product}`.toLowerCase().includes(text)) return false
+    if (q.line && p.line !== q.line) return false
+    if (q.status && p.status !== q.status) return false
+    if (q.priority && p.priority !== q.priority) return false
+    if (from && p.planEnd < from) return false
+    if (to && p.planEnd > to) return false
+    return true
+  })
+}
+
+function filterTasks(list: DispatchTask[], q: TaskQuery): DispatchTask[] {
+  const text = q.keyword?.trim().toLowerCase() || ''
+  return list.filter((t) => {
+    if (text && !`${t.id} ${t.title} ${t.planId}`.toLowerCase().includes(text)) return false
+    if (q.assignee && t.assignee !== q.assignee) return false
+    if (q.status && t.status !== q.status) return false
+    if (q.priority && t.priority !== q.priority) return false
+    return true
+  })
+}
+
+export function exportPlans(query: PlanQuery = {}): MockFilePayload {
+  const csv = toCsv(
+    ['计划编号', '计划名称', '产品型号', '产线', '计划数量', '已完成', '状态', '优先级', '负责人', '开始日期', '完工日期', '派发任务'],
+    filterPlans(fetchPlans(), query).map((p) => [
+      p.id, p.title, p.product, p.line, p.qty, p.done, p.status, p.priority,
+      p.owner, p.planStart, p.planEnd, p.taskId || '',
+    ]),
+  )
+  return { __blob: csvBlob(csv), filename: `计划看板_${dateStamp()}.csv` }
+}
+
+export function exportTasks(query: TaskQuery = {}): MockFilePayload {
+  const csv = toCsv(
+    ['任务编号', '任务标题', '关联计划', '产线', '负责人', '优先级', '截止时间', '状态', '进度(%)', '创建日期', '备注'],
+    filterTasks(fetchTasks(), query).map((t) => [
+      t.id, t.title, t.planId, t.line, t.assignee, t.priority,
+      t.deadline, t.status, t.progress, t.createdAt, t.remark,
+    ]),
+  )
+  return { __blob: csvBlob(csv), filename: `任务派发_${dateStamp()}.csv` }
 }
 
 // ============ 菜单管理 ============
