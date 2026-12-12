@@ -3,7 +3,10 @@
     <div class="screen-viewport">
       <div
         class="screen-canvas"
-        :style="{ transform: `translate(${offsetX}px, ${offsetY}px) scale(${scale})` }"
+        :style="{
+          transform: `translateX(${offsetX}px) scale(${scale})`,
+          height: `${canvasHeight}px`,
+        }"
       >
         <header class="screen-header">
           <div class="header-side">
@@ -73,8 +76,8 @@
               <ThreeScene />
               <div class="stage-hud">
                 <div class="stage-caption">
-                  <div class="caption-title">全球产线数字孪生 · 实时态势</div>
-                  <div class="caption-sub">GLOBAL PRODUCTION NETWORK / LIVE OVERVIEW</div>
+                  <div class="caption-title">车间产线数字孪生 · 实时态势</div>
+                  <div class="caption-sub">FACTORY FLOOR DIGITAL TWIN / LIVE OVERVIEW</div>
                 </div>
                 <div class="stage-metrics">
                   <div v-for="stat in data.stageStats" :key="stat.label" class="stage-metric">
@@ -83,9 +86,9 @@
                   </div>
                 </div>
                 <div class="stage-legend">
-                  <span><i class="legend-dot" style="background: #2ce3ff; box-shadow: 0 0 8px #2ce3ff" />运行节点</span>
-                  <span><i class="legend-dot" style="background: #ffb547; box-shadow: 0 0 8px #ffb547" />重点监控</span>
-                  <span><i class="legend-dot" style="background: #3d7dff; box-shadow: 0 0 8px #3d7dff" />数据链路</span>
+                  <span><i class="legend-dot" style="background: #2ce3ff; box-shadow: 0 0 8px #2ce3ff" />运行机台</span>
+                  <span><i class="legend-dot" style="background: #ffb547; box-shadow: 0 0 8px #ffb547" />告警机台</span>
+                  <span><i class="legend-dot" style="background: #3d7dff; box-shadow: 0 0 8px #3d7dff" />待机 / AGV 物流</span>
                 </div>
                 <div class="stage-tip">移动鼠标切换视角 · 数据每 2.6 秒刷新</div>
               </div>
@@ -130,18 +133,23 @@
       </div>
     </div>
 
-    <button class="fullscreen-toggle" :title="isFullscreen ? '退出全屏' : '全屏展示'" @click="toggleFullscreen">
-      <IconFullscreen v-if="!isFullscreen" />
-      <IconFullscreenExit v-else />
-      <span>{{ isFullscreen ? '退出全屏' : '全屏展示' }}</span>
-    </button>
+    <!-- 四角点击热区：全屏时退出，非全屏时进入；默认透明，悬停才显示角标提示 -->
+    <button
+      v-for="corner in CORNERS"
+      :key="corner"
+      class="corner-exit"
+      :class="`corner-${corner}`"
+      type="button"
+      :title="isFullscreen ? '点击退出全屏' : '点击进入全屏'"
+      :aria-label="isFullscreen ? '退出全屏' : '全屏展示'"
+      @click="toggleFullscreen"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { IconFullscreen, IconFullscreenExit } from '@arco-design/web-vue/es/icon'
 import PanelBox from '@/components/PanelBox.vue'
 import EChart from '@/components/EChart.vue'
 import ThreeScene from '@/components/ThreeScene.vue'
@@ -159,8 +167,9 @@ isCockpitActive.value = true
 
 const screenRoot = ref<HTMLElement | null>(null)
 const isFullscreen = ref(false)
+const CORNERS = ['tl', 'tr', 'bl', 'br']
 
-const { scale, offsetX, offsetY } = useScreenScale(screenRoot, 1920, 1080)
+const { scale, offsetX, canvasHeight } = useScreenScale(screenRoot, 1920, 1080)
 const { data, now } = useDashboardData()
 
 const dateText = computed(() => {
