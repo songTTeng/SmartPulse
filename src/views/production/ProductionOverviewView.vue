@@ -1,18 +1,32 @@
 <template>
   <PageContainer class="po-page">
-    <!-- ① 页面头部 -->
+    <!-- ① 页面头部：横向 hero + 右侧紧凑状态卡，与运行监控基准一致 -->
     <div class="po-hero panel">
       <div class="po-hero-main">
         <div class="po-hello">PRODUCTION / LINE OVERVIEW</div>
         <div class="po-title">产线总览</div>
         <div class="po-desc">实时掌握各产线运行节拍、产能达成与工序质量，异常事件秒级推送。</div>
-      </div>
-      <div class="po-hero-meta">
-        <div class="po-clock">
-          <span class="po-clock-time">{{ clock }}</span>
-          <span class="po-clock-date">{{ today }}</span>
-        </div>
         <div class="po-live"><i /> 实时更新中</div>
+      </div>
+      <div class="po-hero-stats">
+        <div class="po-stat is-date">
+          <span class="po-stat-label">日期</span>
+          <span class="po-stat-value">{{ today }}<small>{{ weekday }}</small></span>
+        </div>
+        <div class="po-stat">
+          <span class="po-stat-label">当前时间</span>
+          <span class="po-stat-value">{{ clock }}</span>
+        </div>
+        <div class="po-stat">
+          <span class="po-stat-label">运行中</span>
+          <span class="po-stat-value is-good">{{ runningCount }}<small>/ {{ lines.length }} 条</small></span>
+        </div>
+        <div class="po-stat">
+          <span class="po-stat-label">异常产线</span>
+          <span class="po-stat-value" :class="alarmCount ? 'is-alarm' : 'is-good'">
+            {{ alarmCount }}<small>条</small>
+          </span>
+        </div>
       </div>
     </div>
 
@@ -426,15 +440,22 @@ const funnelOption = computed<EChartsOption>(() => {
   }
 })
 
-// ============ 时钟 ============
+// ============ 时钟与产线状态概览 ============
 const clock = ref(clockLabel())
 const today = ref('')
+const weekday = ref('')
+const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 function refreshClock(): void {
   const d = new Date()
   clock.value = d.toTimeString().slice(0, 8)
   today.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  weekday.value = WEEKDAYS[d.getDay()]
 }
 refreshClock()
+
+// hero 状态卡数据直接来自产线列表，随接口轮询自动更新
+const runningCount = computed(() => lines.value.filter((l) => l.state === 'run').length)
+const alarmCount = computed(() => lines.value.filter((l) => l.state === 'alarm').length)
 
 // ============ 动态刷新 ============
 const COUNT_UP_DURATION = 1300
@@ -538,69 +559,90 @@ onBeforeUnmount(() => {
 }
 
 .po-hero {
-  display: flex;
+  // 必须显式覆盖全局 .panel 的 flex-direction: column，否则 hero 会上下堆叠
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  min-height: 120px;
-  padding: 22px 26px;
+  gap: 24px;
+  padding: 20px 24px;
 
   .po-hello {
-    margin-bottom: 8px;
+    margin-bottom: 4px;
     font-family: var(--font-num);
     font-size: 11px;
     letter-spacing: 2px;
     color: var(--cyan);
+    opacity: 0.85;
   }
   .po-title {
-    font-size: 26px;
-    font-weight: 600;
+    font-size: 24px;
+    font-weight: 700;
     letter-spacing: 2px;
     color: var(--text);
   }
   .po-desc {
-    margin-top: 8px;
-    font-size: 12px;
+    margin-top: 6px;
+    font-size: 13px;
     color: var(--text-dim);
   }
-  .po-hero-meta {
+  .po-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 5px 12px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    font-size: 11px;
+    color: var(--green);
+    i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: po-pulse 1.6s ease-in-out infinite;
+    }
+  }
+
+  // 右侧紧凑状态卡：标签在上、数字在下，沿用运行监控基准
+  .po-hero-stats {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 12px;
-    .po-clock {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      .po-clock-time {
-        font-family: var(--font-num);
-        font-size: 30px;
-        font-weight: 600;
-        letter-spacing: 2px;
-        color: var(--text);
-      }
-      .po-clock-date {
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .po-stat {
+    min-width: 112px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg-stage);
+    text-align: center;
+    .po-stat-label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+    .po-stat-value {
+      display: block;
+      margin-top: 6px;
+      font-family: var(--font-num);
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--cyan);
+      white-space: nowrap;
+      small {
+        margin-left: 3px;
         font-size: 11px;
-        color: var(--text-dim);
+        font-weight: 400;
+        color: var(--text-faint);
       }
+      &.is-good { color: var(--green); }
+      &.is-alarm { color: var(--red, var(--orange)); }
     }
-    .po-live {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      font-size: 11px;
-      color: var(--green);
-      i {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: var(--green);
-        box-shadow: 0 0 8px var(--green);
-        animation: po-pulse 1.6s ease-in-out infinite;
-      }
-    }
+    // 完整年月日较长，缩小字号避免卡片被撑宽
+    &.is-date .po-stat-value { font-size: 16px; }
   }
 }
 
@@ -857,5 +899,9 @@ onBeforeUnmount(() => {
 @media (max-width: 1100px) {
   .po-kpis { grid-template-columns: repeat(2, 1fr); }
   .po-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .po-hero { flex-direction: column; align-items: stretch; }
+  .po-hero-stats { flex-wrap: wrap; }
 }
 </style>

@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { getToken } from '@/utils/auth'
-import { getPageItems, type MenuItem } from '@/config/menu'
+import { getEffectiveMenuConfig, getPageItems, type MenuItem } from '@/config/menu'
+import { getAllowedMenuKeys } from '@/config/permission'
 
 /**
  * 路由由菜单配置自动生成，新增菜单只需改 src/config/menu.ts：
@@ -20,6 +21,21 @@ const SPECIAL_VIEWS: Record<string, RouteRecordRaw['component']> = {
   Home: () => import('@/views/home/HomeView.vue'),
   ProductionOverview: () => import('@/views/production/ProductionOverviewView.vue'),
   WorkOrder: () => import('@/views/production/WorkOrderView.vue'),
+  PlanBoard: () => import('@/views/production/PlanBoardView.vue'),
+  Dispatch: () => import('@/views/production/TaskDispatchView.vue'),
+  DeviceList: () => import('@/views/device/DeviceListView.vue'),
+  DeviceMonitor: () => import('@/views/device/DeviceMonitorView.vue'),
+  Maintenance: () => import('@/views/device/MaintenanceView.vue'),
+  EnergyOverview: () => import('@/views/energy/EnergyOverviewView.vue'),
+  EnergyAnalysis: () => import('@/views/energy/EnergyAnalysisView.vue'),
+  MenuManage: () => import('@/views/system/MenuManageView.vue'),
+  UserManage: () => import('@/views/system/UserManageView.vue'),
+  RoleManage: () => import('@/views/system/RoleManageView.vue'),
+  ParamConfig: () => import('@/views/system/ParamConfigView.vue'),
+  DictConfig: () => import('@/views/system/DictConfigView.vue'),
+  NoticeConfig: () => import('@/views/system/NoticeConfigView.vue'),
+  QualityCheck: () => import('@/views/quality/QualityCheckView.vue'),
+  Traceability: () => import('@/views/quality/TraceabilityView.vue'),
 }
 
 const PlaceholderView = () => import('@/views/common/ModulePlaceholderView.vue')
@@ -62,7 +78,7 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/cockpit/CockpitView.vue'),
         meta: { title: '数据驾驶舱' },
       },
-      ...buildMenuRoutes(getPageItems()),
+      ...buildMenuRoutes(getPageItems(getEffectiveMenuConfig())),
     ],
   },
   { path: '/:pathMatch(.*)*', redirect: '/' },
@@ -79,6 +95,11 @@ router.beforeEach((to) => {
     return { name: 'Login', query: { redirect: to.fullPath } }
   }
   if (to.name === 'Login' && hasToken) {
+    return { name: 'Home' }
+  }
+  // 切换用户后路由表不会重建，直接输入地址仍要按角色拦截
+  const allowed = getAllowedMenuKeys()
+  if (allowed && to.name && !['Home', 'Cockpit'].includes(String(to.name)) && !allowed.includes(String(to.name))) {
     return { name: 'Home' }
   }
   return true
