@@ -62,7 +62,7 @@ const defaultRoles: SysRole[] = [
 ]
 
 const defaultUsers: SysUser[] = [
-  { id: 'u1', name: '张伟', account: 'admin', roleId: 'admin', status: 'active' },
+  { id: 'u1', name: '宋腾', account: 'admin', roleId: 'admin', status: 'active' },
   { id: 'u2', name: '李娜', account: 'lina', roleId: 'production', status: 'active' },
   { id: 'u3', name: '王强', account: 'wangqiang', roleId: 'quality', status: 'active' },
   { id: 'u4', name: '赵敏', account: 'zhaomin', roleId: 'operator', status: 'active' },

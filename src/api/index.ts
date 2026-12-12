@@ -8,6 +8,12 @@ import type {
   WorkOrder, WorkOrderQuery, WorkOrderImportResult,
   ProductionPlan, PlanQuery, DispatchTask, TaskQuery,
   TaskDispatchPayload, TaskUpdatePayload, TaskStatusPayload,
+  Device, DeviceQuery, DevicePayload, DeviceUpdatePayload, DeviceStatusPayload, DeviceMonitor,
+  MaintenanceOrder, MaintenanceQuery, MaintenancePayload, MaintenanceUpdatePayload, MaintenanceStatusPayload,
+  EnergyQuery, EnergyOverview, EnergyAnalysis, EnergyFlow,
+  QualityCheck, QualityQuery, QualityPayload, QualityUpdatePayload, QualityResultPayload, Traceability,
+  SysParam, ParamPayload, DictItem, DictPayload, DictUpdatePayload,
+  NoticeSetting, NoticePayload, NoticeUpdatePayload, RolePayload, RoleUpdatePayload,
   MenuManageItem, MenuUpdatePayload, MenuCreatePayload,
   SysRole, SysUser, CurrentUserView, RoleMenuPayload, UserRolePayload,
   LoginPayload, LoginResult, UploadProgressHandler,
@@ -43,6 +49,46 @@ export const updateTaskApi = (payload: TaskUpdatePayload) => post<DispatchTask[]
 
 /** 任务状态流转 */
 export const updateTaskStatusApi = (payload: TaskStatusPayload) => post<DispatchTask[]>('/tasks/status', payload)
+
+// ============ 设备台账 / 运行监控 ============
+/** 设备台账列表 */
+export const getDevices = (params?: DeviceQuery) => get<Device[]>('/devices', params)
+
+/** 运行监控快照（读数每次请求推进） */
+export const getDeviceMonitor = () => get<DeviceMonitor>('/devices/monitor')
+
+/** 新增设备 */
+export const createDeviceApi = (payload: DevicePayload) => post<Device>('/devices/create', payload)
+
+/** 编辑设备 */
+export const updateDeviceApi = (payload: DeviceUpdatePayload) => post<Device[]>('/devices/update', payload)
+
+/** 变更设备状态 */
+export const changeDeviceStatusApi = (payload: DeviceStatusPayload) => post<Device[]>('/devices/status', payload)
+
+// ============ 维保工单 ============
+/** 维保工单列表 */
+export const getMaintenanceOrders = (params?: MaintenanceQuery) => get<MaintenanceOrder[]>('/maintenance', params)
+
+/** 新建维保工单 */
+export const createMaintenanceApi = (payload: MaintenancePayload) => post<MaintenanceOrder>('/maintenance/create', payload)
+
+/** 编辑未结束的维保工单 */
+export const updateMaintenanceApi = (payload: MaintenanceUpdatePayload) => post<MaintenanceOrder[]>('/maintenance/update', payload)
+
+/** 维保状态流转 */
+export const changeMaintenanceStatusApi = (payload: MaintenanceStatusPayload) =>
+  post<MaintenanceOrder[]>('/maintenance/status', payload)
+
+// ============ 能耗总览 / 能耗分析 ============
+/** 能耗总览（近 14 天） */
+export const getEnergyOverview = () => get<EnergyOverview>('/energy/overview')
+
+/** 能耗分析（按筛选条件聚合） */
+export const getEnergyAnalysis = (params?: EnergyQuery) => get<EnergyAnalysis>('/energy/analysis', params)
+
+/** 能源流向（来源 → 车间的实际读数矩阵） */
+export const getEnergyFlow = (params?: EnergyQuery) => get<EnergyFlow>('/energy/flow', params)
 
 // ============ 菜单管理 ============
 /** 菜单列表 */
@@ -83,6 +129,56 @@ export const switchUser = (id: string) => post<CurrentUserView>('/user/switch', 
 export const resetAccess = () =>
   post<{ roles: SysRole[]; users: SysUser[]; current: CurrentUserView }>('/access/reset')
 
+/** 新增角色 */
+export const createRoleApi = (payload: RolePayload) => post<SysRole[]>('/roles/create', payload)
+/** 编辑角色名称 / 描述 */
+export const updateRoleApi = (payload: RoleUpdatePayload) => post<SysRole[]>('/roles/update', payload)
+/** 删除角色（内置角色与仍被引用的角色不可删） */
+export const deleteRoleApi = (id: string) => post<SysRole[]>('/roles/delete', { id })
+
+// ============ 质检记录 / 质量追溯 ============
+/** 质检记录列表 */
+export const getChecks = (params?: QualityQuery) => get<QualityCheck[]>('/quality/checks', params)
+
+/** 按批次追溯 */
+export const getTraceability = (batch: string) => get<Traceability>('/quality/trace', { batch })
+
+/** 新增质检记录 */
+export const createCheckApi = (payload: QualityPayload) => post<QualityCheck>('/quality/checks/create', payload)
+
+/** 编辑质检记录 */
+export const updateCheckApi = (payload: QualityUpdatePayload) => post<QualityCheck[]>('/quality/checks/update', payload)
+
+/** 判定流转 */
+export const changeCheckResultApi = (payload: QualityResultPayload) =>
+  post<QualityCheck[]>('/quality/checks/result', payload)
+
+// ============ 参数配置 / 数据字典 / 通知设置 ============
+/** 参数列表（可按分组筛选） */
+export const getParams = (group?: string) => get<SysParam[]>('/params', group ? { group } : undefined)
+/** 新增 / 编辑参数（按 key upsert） */
+export const saveParamApi = (payload: ParamPayload) => post<SysParam[]>('/params/save', payload)
+/** 删除参数 */
+export const deleteParamApi = (key: string) => post<SysParam[]>('/params/delete', { key })
+
+/** 字典项列表（可按类型筛选） */
+export const getDicts = (type?: string) => get<DictItem[]>('/dicts', type ? { type } : undefined)
+/** 新增字典项 */
+export const createDictApi = (payload: DictPayload) => post<DictItem[]>('/dicts/create', payload)
+/** 编辑字典项 */
+export const updateDictApi = (payload: DictUpdatePayload) => post<DictItem[]>('/dicts/update', payload)
+/** 删除字典项 */
+export const deleteDictApi = (id: number) => post<DictItem[]>('/dicts/delete', { id })
+
+/** 通知设置列表 */
+export const getNotices = () => get<NoticeSetting[]>('/notices')
+/** 新增通知设置 */
+export const createNoticeApi = (payload: NoticePayload) => post<NoticeSetting[]>('/notices/create', payload)
+/** 编辑通知设置 */
+export const updateNoticeApi = (payload: NoticeUpdatePayload) => post<NoticeSetting[]>('/notices/update', payload)
+/** 删除通知设置 */
+export const deleteNoticeApi = (id: string) => post<NoticeSetting[]>('/notices/delete', { id })
+
 // ============ 文件：导出 / 下载 / 上传 ============
 
 /** 按当前筛选条件导出工单，返回保存的文件名 */
@@ -97,6 +193,18 @@ export const exportPlanBoard = (params?: PlanQuery) => exportFile('/export/plans
 
 /** 按当前筛选条件导出派发任务 */
 export const exportDispatchTasks = (params?: TaskQuery) => exportFile('/export/tasks', params)
+
+/** 按当前筛选条件导出设备台账 */
+export const exportDevices = (params?: DeviceQuery) => exportFile('/export/devices', params)
+
+/** 按当前筛选条件导出维保工单 */
+export const exportMaintenance = (params?: MaintenanceQuery) => exportFile('/export/maintenance', params)
+
+/** 按当前筛选条件导出能耗明细 */
+export const exportEnergy = (params?: EnergyQuery) => exportFile('/export/energy', params)
+
+/** 按当前筛选条件导出质检记录 */
+export const exportChecks = (params?: QualityQuery) => exportFile('/export/checks', params)
 
 /** 下载工单导入模板 */
 export const downloadWorkOrderTemplate = () => exportFile('/download/template')

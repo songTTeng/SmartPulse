@@ -68,18 +68,20 @@
       <div class="um-roles panel">
         <div class="um-role-list">
           <div class="um-role-list-title">角色列表</div>
-          <div
-            v-for="role in roles"
-            :key="role.id"
-            class="um-role-item"
-            :class="{ active: role.id === selectedRoleId }"
-            @click="onSelectRole(role)"
-          >
-            <div class="um-role-item-head">
-              <span>{{ role.name }}</span>
-              <a-tag v-if="role.builtin" size="small" color="gray">内置</a-tag>
+          <div class="um-role-cards">
+            <div
+              v-for="role in roles"
+              :key="role.id"
+              class="um-role-item"
+              :class="{ active: role.id === selectedRoleId }"
+              @click="onSelectRole(role)"
+            >
+              <div class="um-role-item-head">
+                <span>{{ role.name }}</span>
+                <a-tag v-if="role.builtin" size="small" color="gray">内置</a-tag>
+              </div>
+              <div class="um-role-item-desc">{{ role.desc }}</div>
             </div>
-            <div class="um-role-item-desc">{{ role.desc }}</div>
           </div>
         </div>
 
@@ -339,20 +341,16 @@ const columns = [
 
 .um-roles {
   display: flex;
+  flex-direction: column;
   gap: 20px;
   padding: 20px 24px 24px;
 }
 
 .um-role-list {
-  width: 220px;
-  flex-shrink: 0;
-  padding-right: 20px;
-  border-right: 1px solid var(--line);
-
   .um-role-list-title { margin-bottom: 12px; font-size: 13px; color: var(--text-dim); }
+  .um-role-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
   .um-role-item {
     padding: 10px 12px;
-    margin-bottom: 8px;
     border: 1px solid var(--line);
     border-radius: 6px;
     background: var(--bg-stage);
@@ -367,7 +365,6 @@ const columns = [
 }
 
 .um-permission {
-  flex: 1;
   min-width: 0;
 
   .um-permission-hint { font-size: 12px; color: var(--text-dim); }

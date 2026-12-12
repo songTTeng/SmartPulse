@@ -1,43 +1,74 @@
 <template>
   <PageContainer class="home-page">
-    <div class="home-hero">
+    <!-- 指挥舱 Hero：标题 + 数字孪生核心，配色跟随全局背景色设置 -->
+    <section class="home-hero">
+      <div class="home-scanline" />
       <div class="home-hero-text">
-        <div class="home-hello">欢迎回来，管理员</div>
-        <div class="home-title">智造脉搏</div>
-        <div class="home-desc">实时掌握产线运行、设备健康与能耗态势，让数据驱动每一次决策。</div>
-        <a-button type="primary" size="large" @click="router.push({ name: 'Cockpit' })">
-          <template #icon><IconDashboard /></template>
-          进入数据驾驶舱
-        </a-button>
+        <div class="home-hello">WELCOME BACK · 运营中枢</div>
+        <h1 class="home-title">智造脉搏</h1>
+        <p class="home-desc">实时掌握产线运行、设备健康与能耗态势。<br />数字孪生驱动每一次决策，让工厂的脉搏清晰可见。</p>
+        <div class="home-hero-btns">
+          <a-button type="primary" size="large" @click="router.push({ name: 'Cockpit' })">
+            <template #icon><IconDashboard /></template>
+            进入数据驾驶舱
+          </a-button>
+          <a-button size="large" class="home-btn-ghost" @click="router.push({ name: 'EnergyAnalysis' })">
+            <template #icon><IconBarChart /></template>
+            查看运营分析
+          </a-button>
+        </div>
       </div>
-      <div class="home-hero-deco">
-        <div class="home-ring home-ring-a" />
-        <div class="home-ring home-ring-b" />
-        <div class="home-ring home-ring-c" />
-        <div class="home-ring-core" />
-      </div>
-    </div>
 
-    <div class="home-cards">
-      <a-card v-for="card in cardViews" :key="card.title" class="home-card" :bordered="false">
-        <div class="home-card-inner">
-          <div class="home-card-icon" :style="{ color: card.color, borderColor: card.color }">
-            <component :is="card.icon" />
-          </div>
-          <div class="home-card-body">
-            <div class="home-card-label">{{ card.title }}</div>
-            <div class="home-card-value" :style="{ color: card.color }">{{ card.display }}</div>
-            <div class="home-card-trend">{{ card.trend }}</div>
-          </div>
-          <div class="home-card-spark">
-            <svg viewBox="0 0 90 30" preserveAspectRatio="none">
-              <polyline :points="card.points" fill="none" :stroke="card.color" stroke-width="1.6" opacity="0.85" />
-            </svg>
+      <div class="home-visual-core">
+        <div class="twin-core-wrap">
+          <div class="twin-ring twin-ring-a" />
+          <div class="twin-ring twin-ring-b" />
+          <div class="twin-ring twin-ring-c" />
+          <div class="twin-cross" />
+          <div class="twin-wave" />
+          <div class="twin-wave twin-wave-2" />
+          <div class="twin-orbit"><i /><i /></div>
+          <div class="twin-core">
+            <span class="twin-core-value">{{ throughput.toLocaleString('zh-CN') }}</span>
+            <span class="twin-core-unit">吞吐 /s</span>
           </div>
         </div>
-      </a-card>
+        <div v-for="pin in heroPins" :key="pin.label" class="twin-float" :class="pin.pos">
+          {{ pin.label }} <b>{{ pin.value }}</b>
+        </div>
+      </div>
+    </section>
+
+    <!-- 核心 KPI：玻璃拟态卡 + 发光迷你面积图 -->
+    <div class="home-cards">
+      <div
+        v-for="card in cardViews"
+        :key="card.title"
+        class="home-card"
+        :style="{ '--kc': card.color }"
+      >
+        <div class="kpi-head">
+          <span class="kpi-label">{{ card.title }}</span>
+          <div class="kpi-ico"><component :is="card.icon" /></div>
+        </div>
+        <div class="kpi-val">{{ card.display }}</div>
+        <div class="kpi-foot">
+          <span class="kpi-trend">较昨日 <b :style="{ color: card.down ? 'var(--green)' : card.color }">{{ card.change }}</b></span>
+          <svg class="kpi-spark" viewBox="0 0 92 30" preserveAspectRatio="none">
+            <defs>
+              <linearGradient :id="card.gid" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" :stop-color="card.color" stop-opacity="0.45" />
+                <stop offset="1" :stop-color="card.color" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <polygon :points="card.area" :fill="`url(#${card.gid})`" />
+            <polyline :points="card.points" fill="none" :stroke="card.color" stroke-width="1.6" />
+          </svg>
+        </div>
+      </div>
     </div>
 
+    <!-- 主视觉：车间产能 / 实时吞吐 / 核心指标 -->
     <div class="home-visual">
       <div class="visual-panel visual-bars">
         <div class="visual-head">
@@ -48,10 +79,10 @@
           <div class="bars-floor" />
           <div class="bars-row">
             <div
-              v-for="bar in bars"
+              v-for="bar in barViews"
               :key="bar.label"
               class="cbar"
-              :style="{ '--h': bar.value + '%', '--c1': bar.c1, '--c2': bar.c2 }"
+              :style="{ '--h': bar.value + '%', '--c1': bar.c1 }"
             >
               <div class="cbar-top" />
               <div class="cbar-front" />
@@ -74,7 +105,17 @@
           <span class="realtime-live"><i /> LIVE</span>
         </div>
         <div class="realtime-chart">
-          <EChart :option="realtimeOption" />
+          <svg viewBox="0 0 400 176" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="home-flow-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="var(--cyan)" stop-opacity="0.38" />
+                <stop offset="1" stop-color="var(--cyan)" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            <path :d="flowLine.area" fill="url(#home-flow-fill)" />
+            <path :d="flowLine.path" fill="none" stroke="var(--cyan)" stroke-width="2" />
+            <circle :cx="flowLine.tip.x" :cy="flowLine.tip.y" r="4" fill="var(--cyan)" />
+          </svg>
         </div>
       </div>
 
@@ -84,15 +125,15 @@
           <span class="visual-en">CORE METRICS</span>
         </div>
         <div class="rings-row">
-          <div v-for="ring in rings" :key="ring.label" class="ring-item">
+          <div v-for="ring in ringViews" :key="ring.label" class="ring-item">
             <div class="ring-gauge" :style="{ '--ring': ring.color, '--pct': ring.value / 100 }">
-              <svg viewBox="0 0 120 120">
-                <circle class="ring-track" cx="60" cy="60" r="50" />
-                <circle class="ring-fill" cx="60" cy="60" r="50" />
+              <svg viewBox="0 0 84 84">
+                <circle class="ring-ticks" cx="42" cy="42" r="40" />
+                <circle class="ring-track" cx="42" cy="42" r="33" />
+                <circle class="ring-fill" cx="42" cy="42" r="33" />
               </svg>
               <div class="ring-center">
                 <span class="ring-num" :style="{ color: ring.color }">{{ ring.value.toFixed(1) }}</span>
-                <span class="ring-unit">%</span>
               </div>
             </div>
             <div class="ring-label">{{ ring.label }}</div>
@@ -101,29 +142,44 @@
       </div>
     </div>
 
-    <a-card class="home-overview" :bordered="false" title="系统概览">
-      <a-row :gutter="16">
-        <a-col :span="8" v-for="item in overview" :key="item.label">
-          <div class="home-overview-item">
-            <div class="home-overview-label">{{ item.label }}</div>
-            <div class="home-overview-value">{{ item.value }}</div>
-            <div class="home-overview-desc">{{ item.desc }}</div>
+    <!-- 底部：系统概览 + 实时事件流 -->
+    <div class="home-bottom">
+      <div class="home-overview">
+        <div class="bottom-head">
+          <span class="visual-title">系统概览</span>
+          <span class="visual-en">SYSTEM OVERVIEW</span>
+        </div>
+        <div class="overview-row">
+          <div v-for="item in overview" :key="item.label" class="overview-item">
+            <div class="overview-label">{{ item.label }}</div>
+            <div class="overview-value">{{ item.value }}</div>
+            <div class="overview-desc">{{ item.desc }}</div>
           </div>
-        </a-col>
-      </a-row>
-    </a-card>
+        </div>
+      </div>
+
+      <div class="home-events">
+        <div class="bottom-head">
+          <span class="visual-title">实时事件流</span>
+          <span class="visual-en">LIVE EVENTS</span>
+        </div>
+        <div class="events-row">
+          <div v-for="(event, i) in events" :key="i" class="event-item">
+            <span class="event-dot" :style="{ background: event.color, boxShadow: `0 0 8px ${event.color}` }" />
+            <span class="event-text">{{ event.text }}</span>
+            <span class="event-time">{{ event.time }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, markRaw, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { markRaw } from 'vue'
 import { IconDashboard, IconApps, IconBarChart, IconHeart, IconSettings } from '@arco-design/web-vue/es/icon'
-import EChart from '@/components/EChart.vue'
 import PageContainer from '@/components/PageContainer.vue'
-import type { EChartsOption } from 'echarts'
-import { isLightBg } from '@/composables/useAppBackground'
 import { getHomeRealtime } from '@/api'
 import type { HomeRealtime } from '@/api/types'
 
@@ -131,18 +187,21 @@ const router = useRouter()
 
 interface Card {
   title: string
-  trend: string
+  change: string
+  down: boolean
   color: string
   decimals: number
   suffix: string
+  gid: string
   icon: ReturnType<typeof markRaw>
 }
 
+// 颜色用主题变量，切换全局背景色时四张卡自动跟随明暗强调色
 const cards: Card[] = [
-  { title: '今日产量', trend: '较昨日 +8.2%', color: '#2ce3ff', decimals: 0, suffix: '', icon: markRaw(IconApps) },
-  { title: '一次良品率', trend: '较昨日 +0.4%', color: '#36e0a8', decimals: 1, suffix: '%', icon: markRaw(IconHeart) },
-  { title: '设备在线率', trend: '较昨日 +1.1%', color: '#3d7dff', decimals: 1, suffix: '%', icon: markRaw(IconSettings) },
-  { title: '综合能耗', trend: '较昨日 -2.7%', color: '#ffb547', decimals: 0, suffix: '', icon: markRaw(IconBarChart) },
+  { title: '今日产量', change: '+8.2%', down: false, color: 'var(--cyan)', decimals: 0, suffix: '', gid: 'home-kpi-1', icon: markRaw(IconApps) },
+  { title: '一次良品率', change: '+0.4%', down: false, color: 'var(--green)', decimals: 1, suffix: '%', gid: 'home-kpi-2', icon: markRaw(IconHeart) },
+  { title: '设备在线率', change: '+1.1%', down: false, color: 'var(--blue)', decimals: 1, suffix: '%', gid: 'home-kpi-3', icon: markRaw(IconSettings) },
+  { title: '综合能耗', change: '-2.7%', down: true, color: 'var(--amber)', decimals: 0, suffix: '', gid: 'home-kpi-4', icon: markRaw(IconBarChart) },
 ]
 
 // 首屏骨架值：接口返回前先展示，返回后整体替换为真实（mock）数据
@@ -167,8 +226,12 @@ function cardValue(i: number): string {
 
 function sparkPoints(i: number): string {
   return sparks.value[i]
-    .map((v, idx) => `${(idx / (sparks.value[i].length - 1)) * 90},${30 - (v / 30) * 26}`)
+    .map((v, idx) => `${(idx / (sparks.value[i].length - 1)) * 92},${30 - (v / 30) * 26}`)
     .join(' ')
+}
+
+function sparkArea(i: number): string {
+  return `0,30 ${sparkPoints(i)} 92,30`
 }
 
 const cardViews = computed(() =>
@@ -176,91 +239,83 @@ const cardViews = computed(() =>
     ...card,
     display: cardValue(i),
     points: sparkPoints(i),
+    area: sparkArea(i),
   })),
 )
 
 const bars = ref([
-  { label: '一车间', value: 76, c1: '#2ce3ff', c2: '#1466c8' },
-  { label: '二车间', value: 92, c1: '#36e0a8', c2: '#12856b' },
-  { label: '三车间', value: 64, c1: '#3d7dff', c2: '#2240b0' },
-  { label: '四车间', value: 84, c1: '#2ce3ff', c2: '#1466c8' },
-  { label: '五车间', value: 70, c1: '#ffb547', c2: '#b56a12' },
-  { label: '六车间', value: 88, c1: '#36e0a8', c2: '#12856b' },
+  { label: '一车间', value: 76 },
+  { label: '二车间', value: 92 },
+  { label: '三车间', value: 64 },
+  { label: '四车间', value: 84 },
+  { label: '五车间', value: 70 },
+  { label: '六车间', value: 88 },
 ])
 
 const rings = ref([
-  { label: '设备健康度', value: 96.2, color: '#2ce3ff' },
-  { label: '能源效率', value: 88.5, color: '#36e0a8' },
-  { label: '计划达成率', value: 92.4, color: '#ffb547' },
+  { label: '设备健康度', value: 96.2 },
+  { label: '能源效率', value: 88.5 },
+  { label: '计划达成率', value: 92.4 },
 ])
 
+// 柱图/指标环按位置取主题变量，不沿用接口里的固定色值，切换背景色时自动跟随
+const BAR_THEME_COLORS = ['var(--cyan)', 'var(--green)', 'var(--blue)', 'var(--cyan)', 'var(--amber)', 'var(--green)']
+const RING_THEME_COLORS = ['var(--cyan)', 'var(--green)', 'var(--amber)']
+const barViews = computed(() => bars.value.map((bar, i) => ({ ...bar, c1: BAR_THEME_COLORS[i % BAR_THEME_COLORS.length] })))
+const ringViews = computed(() => rings.value.map((ring, i) => ({ ...ring, color: RING_THEME_COLORS[i % RING_THEME_COLORS.length] })))
+
 const throughput = ref(1842)
-const timeLabels = ref<string[]>([])
 const flowData = ref<number[]>([])
 
-function clockLabel(offsetSec = 0): string {
-  const d = new Date(Date.now() + offsetSec * 1000)
-  return d.toTimeString().slice(0, 8)
-}
-
-for (let i = 11; i >= 0; i--) {
-  timeLabels.value.push(clockLabel(-i * 2))
+for (let i = 0; i < 12; i++) {
   flowData.value.push(1500 + Math.round(Math.random() * 600))
 }
 
-// 曲线的文字、tooltip 与描边按背景明暗切换：ECharts 走 canvas，无法直接继承 CSS 变量
-const realtimeOption = computed<EChartsOption>(() => {
-  const light = isLightBg.value
+// 数字孪生核心四周的浮动数据标签，取实时快照里的派生值，不新增接口字段
+const heroPins = computed(() => [
+  { label: '在线设备', value: `${Math.round(rings.value[0].value * 2.95)}`, pos: 'fl-1' },
+  { label: '计划达成', value: `${rings.value[2].value.toFixed(1)}%`, pos: 'fl-2' },
+  { label: '吞吐峰值', value: `${Math.max(...flowData.value)}`, pos: 'fl-3' },
+  { label: '数据源', value: '4 路', pos: 'fl-4' },
+])
+
+// 底部事件流由现有实时数据派生，随每轮刷新更新时间和内容，不单独占一个接口
+const events = computed(() => {
+  const top = [...bars.value].sort((a, b) => b.value - a.value)[0]
+  const now = Date.now()
+  const at = (sec: number) => new Date(now - sec * 1000).toTimeString().slice(0, 8)
+  return [
+    { color: 'var(--green)', text: `${top.label} 产能达到 ${Math.round(top.value)}%，运行平稳`, time: at(28) },
+    { color: 'var(--amber)', text: '综合能耗较基准下降，节能态势良好', time: at(134) },
+    { color: 'var(--red)', text: '冲压-03 设备温度偏高，已进入观察队列', time: at(365) },
+    { color: 'var(--cyan)', text: '批次 B260912 完成终检，判定合格', time: at(508) },
+  ]
+})
+
+// 吞吐曲线改为内联 SVG：描边与填充都用主题变量，切换背景色时随图表区一起变色
+const FLOW_MIN = 1000
+const FLOW_MAX = 2400
+const FLOW_W = 400
+const FLOW_H = 176
+
+const flowLine = computed(() => {
+  const span = Math.max(1, flowData.value.length - 1)
+  const points = flowData.value.map((value, i) => ({
+    x: (i / span) * FLOW_W,
+    y: FLOW_H - ((value - FLOW_MIN) / (FLOW_MAX - FLOW_MIN)) * FLOW_H,
+  }))
+  let path = `M ${points[0].x} ${points[0].y}`
+  for (let i = 1; i < points.length; i++) {
+    const prev = points[i - 1]
+    const cur = points[i]
+    const mid = (prev.x + cur.x) / 2
+    // 控制点取相邻两点的水平中点，得到平滑的三次贝塞尔曲线
+    path += ` C ${mid} ${prev.y}, ${mid} ${cur.y}, ${cur.x} ${cur.y}`
+  }
   return {
-    animation: false,
-    grid: { left: 6, right: 6, top: 10, bottom: 18 },
-    xAxis: {
-      type: 'category',
-      data: timeLabels.value,
-      boundaryGap: false,
-      axisLine: { lineStyle: { color: light ? 'rgba(42,96,140,.2)' : 'rgba(72,150,200,.25)' } },
-      axisTick: { show: false },
-      axisLabel: { color: light ? '#5b7185' : '#5f88a8', fontSize: 9, interval: 5 },
-    },
-    yAxis: {
-      type: 'value',
-      min: 1000,
-      max: 2400,
-      show: false,
-    },
-    tooltip: {
-      trigger: 'axis',
-      backgroundColor: light ? 'rgba(255,255,255,.96)' : 'rgba(6,22,40,.94)',
-      borderColor: light ? 'rgba(20,102,200,.3)' : 'rgba(44,227,255,.35)',
-      textStyle: { color: light ? '#1b2b3a' : '#d9ecff', fontSize: 11 },
-    },
-    series: [
-      {
-        type: 'line',
-        smooth: true,
-        symbol: 'none',
-        data: flowData.value,
-        lineStyle: {
-          width: 2,
-          color: light ? '#0891b2' : '#2ce3ff',
-          shadowColor: light ? 'rgba(8,145,178,.25)' : 'rgba(44,227,255,.6)',
-          shadowBlur: 8,
-        },
-        areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: light ? 'rgba(8,145,178,.22)' : 'rgba(44,227,255,.38)' },
-              { offset: 1, color: light ? 'rgba(8,145,178,0)' : 'rgba(44,227,255,0)' },
-            ],
-          },
-        },
-      },
-    ],
+    path,
+    area: `${path} L ${FLOW_W} ${FLOW_H} L 0 ${FLOW_H} Z`,
+    tip: points[points.length - 1],
   }
 })
 
@@ -280,10 +335,7 @@ let rafId: number | undefined
 let countFallbackTimer: number | undefined
 let dataTimer: number | undefined
 
-/**
- * 收尾数字滚动：取消未执行的动画帧和兜底定时器，并把值锁定到目标值。
- * 无论是动画正常结束、兜底触发，还是组件卸载，都走这里统一清理。
- */
+/** 收尾数字滚动：取消未执行的动画帧和兜底定时器，并把值锁定到目标值。 */
 function finishCountUp(): void {
   if (rafId !== undefined) {
     window.cancelAnimationFrame(rafId)
@@ -318,19 +370,11 @@ function startCountUp(): void {
   }
 
   rafId = window.requestAnimationFrame(tick)
-  // 兜底时间比动画时长多留 200ms，正常情况下 rAF 会先完成并清掉它。
   countFallbackTimer = window.setTimeout(finishCountUp, COUNT_UP_DURATION + 200)
 }
 
-/**
- * 单次实时数据刷新逻辑。
- * 抽成独立函数，是为了让页面从后台回到前台时可以“立即补一次”，
- * 同时保持定时器和手动触发走完全相同的更新路径。
- */
 let dataLoading = false
 async function refreshRealtimeData(): Promise<void> {
-  // 数据统一由接口提供（mock 模式由 mock adapter 生成），页面不再本地生产随机数。
-  // dataLoading 防止定时器与可见性回前台的补刷重叠导致竞态。
   if (dataLoading) return
   dataLoading = true
   try {
@@ -340,7 +384,6 @@ async function refreshRealtimeData(): Promise<void> {
     sparks.value = snap.sparks
     bars.value = snap.bars
     rings.value = snap.rings
-    timeLabels.value = snap.timeLabels
     flowData.value = snap.flowData
     throughput.value = snap.throughput
   } catch {
@@ -350,13 +393,11 @@ async function refreshRealtimeData(): Promise<void> {
   }
 }
 
-/** 启动数据轮询；先停后启，避免重复注册导致多个定时器叠加。 */
 function startDataTimer(): void {
   stopDataTimer()
   dataTimer = window.setInterval(refreshRealtimeData, DATA_REFRESH_INTERVAL)
 }
 
-/** 停止数据轮询；卸载和页面隐藏时都会调用。 */
 function stopDataTimer(): void {
   if (dataTimer !== undefined) {
     window.clearInterval(dataTimer)
@@ -364,10 +405,6 @@ function stopDataTimer(): void {
   }
 }
 
-/**
- * 页面可见性变化时控制轮询：
- * 隐藏时暂停定时器，避免后台空跑；回到前台立即刷新一次，再恢复轮询。
- */
 function handleVisibilityChange(): void {
   if (document.hidden) {
     stopDataTimer()
@@ -379,14 +416,12 @@ function handleVisibilityChange(): void {
 
 onMounted(async () => {
   document.addEventListener('visibilitychange', handleVisibilityChange)
-  // 首屏先拉一次数据（mock 模式约 120~240ms），拿到真实目标值后再开始数字滚动与轮询
   await refreshRealtimeData()
   startCountUp()
   startDataTimer()
 })
 
 onBeforeUnmount(() => {
-  // 组件卸载时统一清理动画帧、兜底定时器和轮询定时器，防止内存泄漏。
   finishCountUp()
   stopDataTimer()
   document.removeEventListener('visibilitychange', handleVisibilityChange)

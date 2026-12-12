@@ -257,7 +257,7 @@ onMounted(() => {
 })
 
 // ============ 查询条件 ============
-const assignees = ['张伟', '李娜', '王强', '陈静', '刘洋', '赵敏', '孙磊', '周倩']
+const assignees = ['宋腾', '李娜', '王强', '陈静', '刘洋', '赵敏', '孙磊', '周倩']
 const statusOptions: TaskStatus[] = ['待接单', '执行中', '已完成', '已取消']
 const priorityOptions: OrderPriority[] = ['紧急', '高', '中', '低']
 const today = (() => {

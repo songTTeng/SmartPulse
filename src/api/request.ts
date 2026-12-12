@@ -54,7 +54,7 @@ request.interceptors.response.use(
 )
 
 /** GET：返回值已拆出 data */
-export function get<T>(url: string, params?: Record<string, unknown>): Promise<T> {
+export function get<T>(url: string, params?: object): Promise<T> {
   return request.get<T>(url, { params }) as unknown as Promise<T>
 }
 

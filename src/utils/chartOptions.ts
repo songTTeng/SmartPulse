@@ -138,30 +138,39 @@ export function buildWorkshopOption(names: string[], values: number[]): EChartsO
 
 export function buildEnergyOption(energy: Array<{ name: string; value: number }>): EChartsOption {
   const total = energy.reduce((sum, item) => sum + item.value, 0)
+  const palette = theme(
+    ['#0891b2', '#2563eb', '#d97706', '#0f9d76'],
+    ['#2ce3ff', '#3d7dff', '#ffb547', '#36e0a8'],
+  )
   return {
     animationDuration: 700,
-    color: theme(
-      ['#0891b2', '#2563eb', '#d97706', '#0f9d76'],
-      ['#2ce3ff', '#3d7dff', '#ffb547', '#36e0a8'],
-    ),
+    color: palette,
     tooltip: { trigger: 'item', formatter: '{b}: {c} kWh ({d}%)', ...tooltip() },
     legend: {
       bottom: 0,
-      itemWidth: 9,
-      itemHeight: 9,
-      itemGap: 14,
+      itemWidth: 10,
+      itemHeight: 10,
+      itemGap: 12,
+      icon: 'circle',
       textStyle: { color: axisText(), fontSize: 11 },
+      // 图例同时带出占比，省去用户悬停才能看到份额
+      formatter: (name) => {
+        const item = energy.find((e) => e.name === name)
+        if (!item || !total) return name
+        return `${name}  ${((item.value / total) * 100).toFixed(1)}%`
+      },
     },
     graphic: [
       {
         type: 'text',
         left: 'center',
-        top: '40%',
+        top: '39%',
         style: {
           text: total.toLocaleString('zh-CN'),
-          fill: theme('#1b2b3a', '#d9ecff'),
-          fontSize: 24,
+          fill: theme('#0e7490', '#2ce3ff'),
+          fontSize: 26,
           fontWeight: 700,
+          fontFamily: 'DIN Alternate, Bahnschrift, sans-serif',
         },
       },
       {
@@ -174,14 +183,128 @@ export function buildEnergyOption(energy: Array<{ name: string; value: number }>
     series: [
       {
         type: 'pie',
-        radius: ['53%', '72%'],
-        center: ['50%', '47%'],
+        radius: ['54%', '74%'],
+        center: ['50%', '46%'],
         avoidLabelOverlap: false,
+        itemStyle: { borderColor: theme('#ffffff', '#07182c'), borderWidth: 3, borderRadius: 5 },
         label: { show: false },
         labelLine: { show: false },
-        itemStyle: { borderColor: theme('#ffffff', '#07182c'), borderWidth: 3 },
+        emphasis: { scale: true, scaleSize: 6 },
         data: energy,
       },
+    ],
+  }
+}
+
+/** 能耗趋势：实际与基准对比，legend 与产量趋势区分开 */
+export function buildEnergyTrendOption(labels: string[], actual: number[], baseline: number[]): EChartsOption {
+  const light = isSceneLight.value
+  // 能耗读数集中在一个窄幅区间，Y 轴若从 0 起会把曲线压成直线；按数据区间自适应并留白。
+  const values = [...actual, ...baseline]
+  let yMin = 0
+  let yMax = 16000
+  if (values.length) {
+    const low = Math.min(...values)
+    const high = Math.max(...values)
+    const pad = Math.max(100, Math.round((high - low) * 0.6 / 500) * 500)
+    yMin = Math.max(0, low - pad)
+    yMax = high + pad
+  }
+  const actualColor = theme('#0891b2', '#2ce3ff')
+  return {
+    animationDuration: 700,
+    color: theme(['#0891b2', '#d97706'], ['#2ce3ff', '#ffb547']),
+    tooltip: { trigger: 'axis', valueFormatter: (v) => `${Number(v).toLocaleString()} kWh`, ...tooltip() },
+    legend: {
+      top: 0,
+      right: 4,
+      itemWidth: 16,
+      itemHeight: 3,
+      icon: 'roundRect',
+      textStyle: { color: axisText(), fontSize: 11 },
+      data: ['实际能耗', '基准能耗'],
+    },
+    grid: { left: 56, right: 16, top: 36, bottom: 28 },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: labels,
+      axisLine: { lineStyle: { color: axisLine() } },
+      axisTick: { show: false },
+      axisLabel: { color: axisText(), fontSize: 10, interval: labels.length > 14 ? 1 : 0 },
+    },
+    yAxis: {
+      type: 'value',
+      min: yMin,
+      max: yMax,
+      splitNumber: 4,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: {
+        color: axisText(),
+        fontSize: 10,
+        formatter: (v: number) => (v >= 10000 ? `${(v / 10000).toFixed(1)}万` : String(v)),
+      },
+      splitLine: { lineStyle: { color: splitLine(), type: 'dashed' } },
+    },
+    series: [
+      {
+        name: '实际能耗',
+        type: 'line',
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 6,
+        showSymbol: false,
+        emphasis: { focus: 'series', scale: 1.5 },
+        data: actual,
+        lineStyle: { width: 2.5, color: actualColor },
+        itemStyle: { color: actualColor, borderColor: theme('#fff', '#07182c'), borderWidth: 1.5 },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: light ? 'rgba(8, 145, 178, 0.26)' : 'rgba(44, 227, 255, 0.42)' },
+            { offset: 1, color: light ? 'rgba(8, 145, 178, 0)' : 'rgba(44, 227, 255, 0.01)' },
+          ]),
+        },
+      },
+      {
+        name: '基准能耗',
+        type: 'line',
+        smooth: true,
+        symbol: 'none',
+        data: baseline,
+        lineStyle: { width: 1.5, type: 'dashed', color: theme('#d97706', '#ffb547'), opacity: 0.85 },
+      },
+    ],
+  }
+}
+
+/** 车间能耗对比：实际与基准双条形，超出基准一眼可见 */
+export function buildEnergyCompareOption(
+  names: string[], actual: number[], baseline: number[],
+): EChartsOption {
+  return {
+    animationDuration: 700,
+    color: theme(['#0891b2', '#cbd5e1'], ['#2ce3ff', '#4e7192']),
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...tooltip() },
+    legend: { top: 0, right: 4, textStyle: { color: axisText(), fontSize: 11 } },
+    grid: { left: 84, right: 16, top: 34, bottom: 20 },
+    xAxis: {
+      type: 'value',
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: axisText(), fontSize: 10 },
+      splitLine: { lineStyle: { color: splitLine(), type: 'dashed' } },
+    },
+    yAxis: {
+      type: 'category',
+      data: names,
+      axisLine: { lineStyle: { color: axisLine() } },
+      axisTick: { show: false },
+      axisLabel: { color: axisText(), fontSize: 11 },
+    },
+    series: [
+      { name: '实际能耗', type: 'bar', data: actual, barWidth: 10, itemStyle: { borderRadius: [0, 3, 3, 0] } },
+      { name: '基准能耗', type: 'bar', data: baseline, barWidth: 10, itemStyle: { borderRadius: [0, 3, 3, 0] } },
     ],
   }
 }
@@ -228,3 +351,13 @@ export function buildRadarOption(radar: Array<{ name: string; value: number; max
     ],
   }
 }
+
+/** 能源流向的固定顺序，保证左右节点与流带配色一致 */
+export const ENERGY_FLOW_TYPES = ['电力', '天然气', '压缩空气', '蒸汽']
+
+/** 能源流向配色与能源构成一致，节点和流带共用一套色板 */
+export const energyFlowPalette = (): string[] =>
+  theme(
+    ['#0891b2', '#2563eb', '#d97706', '#0f9d76'],
+    ['#2ce3ff', '#3d7dff', '#ffb547', '#36e0a8'],
+  )

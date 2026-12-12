@@ -10,6 +10,13 @@ import type {
   WorkOrder, WorkOrderQuery, OrderStatus, OrderPriority,
   ProductionPlan, PlanStatus, PlanQuery,
   DispatchTask, TaskStatus, TaskQuery, TaskDispatchPayload, TaskUpdatePayload, TaskStatusPayload,
+  Device, DeviceState, DeviceQuery, DevicePayload, DeviceUpdatePayload, DeviceStatusPayload, DeviceMonitor,
+  MaintenanceOrder, MaintenanceStatus, MaintenancePriority, MaintenanceQuery, MaintenancePayload,
+  MaintenanceUpdatePayload, MaintenanceStatusPayload,
+  EnergyReading, EnergyType, EnergyQuery, EnergyOverview, EnergyAnalysis, EnergyFlow, EnergyDeviation,
+  QualityCheck, QualityQuery, QualityPayload, QualityUpdatePayload, QualityResultPayload, Traceability, QualityStage,
+  SysParam, ParamPayload, DictItem, DictPayload, DictUpdatePayload,
+  NoticeSetting, NoticePayload, NoticeUpdatePayload, RolePayload, RoleUpdatePayload,
   LoginPayload, LoginResult, WorkOrderImportResult,
   MenuManageItem, MenuUpdatePayload, MenuCreatePayload,
 } from '../types'
@@ -260,7 +267,7 @@ export function fetchProduction(): ProductionOverview {
 
 // ============ 工单列表 ============
 const products = ['智能控制盒 A2', '工业网关 G7', '传感器模组 S3', '驱动板 V5', '显示终端 D1', '电源模块 P8']
-const owners = ['张伟', '李娜', '王强', '陈静', '刘洋', '赵敏', '孙磊', '周倩']
+const owners = ['宋腾', '李娜', '王强', '陈静', '刘洋', '赵敏', '孙磊', '周倩']
 const lines4 = ['一号产线', '二号产线', '三号产线', '四号产线', '五号产线', '六号产线']
 
 let seed = 20261209
@@ -379,7 +386,7 @@ export function exportProductionReport(): MockFilePayload {
 export function downloadWorkOrderTemplate(): MockFilePayload {
   const csv = toCsv(
     ['工单编号', '工单名称', '产品型号', '所属产线', '计划数量', '负责人', '计划完工日期'],
-    [['WO-2026-0001', '示例工单', '智能控制盒 A2', '一号产线', 1000, '张伟', '2026-12-31']],
+    [['WO-2026-0001', '示例工单', '智能控制盒 A2', '一号产线', 1000, '宋腾', '2026-12-31']],
   )
   return { __blob: csvBlob(csv), filename: '工单导入模板.csv' }
 }
@@ -603,6 +610,454 @@ export function exportTasks(query: TaskQuery = {}): MockFilePayload {
   return { __blob: csvBlob(csv), filename: `任务派发_${dateStamp()}.csv` }
 }
 
+// ============ 设备台账 / 运行监控 ============
+const DEVICE_KEY = 'smartpulse-devices'
+const MAINT_KEY = 'smartpulse-maintenance'
+const energyWorkshops = ['冲压车间', '焊装车间', '涂装车间', '总装车间', '机加车间', '包装车间']
+const deviceTypes = ['数控机床', '工业机器人', '传送带', 'AGV小车', '空压机', '检测设备', '装配工位', '仓储设备']
+const deviceVendors = ['西门子', '发那科', 'ABB', '库卡', '三菱', '国产集成']
+const energyTypes: EnergyType[] = ['电力', '天然气', '压缩空气', '蒸汽']
+const energyFactors: Record<EnergyType, number> = { 电力: 1, 天然气: 0.42, 压缩空气: 0.26, 蒸汽: 0.34 }
+
+function buildDevices(): Device[] {
+  const list: Device[] = []
+  for (let i = 1; i <= 32; i++) {
+    const type = deviceTypes[(i - 1) % deviceTypes.length]
+    const status = pick<DeviceState>(['运行', '运行', '运行', '待机', '故障', '停用'])
+    const health = status === '故障' ? 42 + Math.floor(rnd() * 18)
+      : status === '停用' ? 65 + Math.floor(rnd() * 15)
+        : 82 + Math.floor(rnd() * 18)
+    list.push({
+      id: `EQ-${pad4(i)}`,
+      name: `${type} ${pad(i)} 号机`,
+      code: `DEV-${type.slice(0, 2)}-${pad3(i)}`,
+      type,
+      workshop: energyWorkshops[(i - 1) % energyWorkshops.length],
+      line: lines4[(i - 1) % lines4.length],
+      model: `SP-${1000 + i}`,
+      vendor: deviceVendors[(i - 1) % deviceVendors.length],
+      installedAt: dayLabel(-300 - i * 17),
+      status,
+      owner: owners[(i - 1) % owners.length],
+      runtimeHours: 1200 + Math.floor(rnd() * 8200),
+      health,
+      load: status === '运行' ? 52 + Math.floor(rnd() * 40) : status === '停用' ? 0 : Math.floor(rnd() * 18),
+      temperature: status === '运行' ? 62 + Math.round(rnd() * 16) : 28 + Math.round(rnd() * 6),
+      vibration: Number((status === '运行' ? 1.1 + rnd() * 1.4 : 0.3 + rnd() * 0.4).toFixed(2)),
+      lastMaintenance: dayLabel(-Math.floor(rnd() * 90)),
+    })
+  }
+  return list
+}
+
+function loadDevices(): Device[] {
+  const raw = localStorage.getItem(DEVICE_KEY)
+  if (raw) return JSON.parse(raw) as Device[]
+  const list = buildDevices()
+  saveDevices(list)
+  return list
+}
+
+function saveDevices(list: Device[]): void {
+  localStorage.setItem(DEVICE_KEY, JSON.stringify(list))
+}
+
+export function fetchDevices(q: DeviceQuery = {}): Device[] {
+  const text = q.keyword?.trim().toLowerCase() || ''
+  return loadDevices().filter((d) => {
+    if (text && !`${d.name} ${d.code} ${d.model}`.toLowerCase().includes(text)) return false
+    if (q.workshop && d.workshop !== q.workshop) return false
+    if (q.line && d.line !== q.line) return false
+    if (q.type && d.type !== q.type) return false
+    if (q.status && d.status !== q.status) return false
+    return true
+  })
+}
+
+export function createDevice(payload: DevicePayload): Device {
+  const list = loadDevices()
+  const device: Device = {
+    ...payload,
+    id: `EQ-${pad4(list.length + 1)}`,
+    runtimeHours: 0, health: 100, load: 0, temperature: 26, vibration: 0.4,
+  }
+  saveDevices([...list, device])
+  return device
+}
+
+export function updateDevice(payload: DeviceUpdatePayload): Device[] {
+  const list = loadDevices().map((d) => (d.id === payload.id ? { ...d, ...payload } : d))
+  if (!list.some((d) => d.id === payload.id)) throw new Error('设备不存在')
+  saveDevices(list)
+  return list
+}
+
+export function changeDeviceStatus(payload: DeviceStatusPayload): Device[] {
+  const list = loadDevices().map((d) => d.id === payload.id
+    ? { ...d, status: payload.status, load: payload.status === '停用' ? 0 : d.load }
+    : d)
+  if (!list.some((d) => d.id === payload.id)) throw new Error('设备不存在')
+  saveDevices(list)
+  return list
+}
+
+/** 即时读数每次查询推进一次，与服务端 getDeviceMonitor 的规则一致 */
+export function fetchDeviceMonitor(): DeviceMonitor {
+  const devices = fetchDevices()
+  const alerts: DeviceMonitor['alerts'] = []
+  const items = devices.filter((d) => d.status !== '停用').map((d) => {
+    const running = d.status === '运行'
+    const load = running
+      ? Math.min(99, Math.max(35, Math.round(d.load * 0.5 + 40 + Math.random() * 25)))
+      : Math.round(4 + Math.random() * 12)
+    const temperature = Number((running ? 46 + load * 0.34 + Math.random() * 5 : 27 + Math.random() * 4).toFixed(1))
+    const vibration = Number((running ? 0.7 + load * 0.022 + Math.random() * 0.4 : 0.2 + Math.random() * 0.3).toFixed(2))
+    if (d.status === '故障') {
+      alerts.push({ id: d.id, time: clockLabel(), device: d.name, text: '设备处于故障状态，请安排维保', level: 'danger' })
+    } else if (temperature > 75) {
+      alerts.push({ id: d.id, time: clockLabel(), device: d.name, text: `温度 ${temperature}℃ 超过阈值`, level: 'danger' })
+    } else if (vibration > 2.4) {
+      alerts.push({ id: d.id, time: clockLabel(), device: d.name, text: `振动 ${vibration} mm/s 偏高`, level: 'warn' })
+    }
+    if (d.health < 60) {
+      alerts.push({ id: `${d.id}-health`, time: clockLabel(), device: d.name, text: `健康度 ${d.health}% 偏低`, level: 'warn' })
+    }
+    return {
+      id: d.id, name: d.name, code: d.code, workshop: d.workshop, line: d.line,
+      status: d.status, load, temperature, vibration, health: d.health,
+      runtimeHours: d.runtimeHours, updatedAt: clockLabel(),
+    }
+  })
+  return {
+    summary: [
+      { label: '接入设备', value: devices.length, color: 'var(--cyan)' },
+      { label: '运行中', value: items.filter((i) => i.status === '运行').length, color: 'var(--green)' },
+      { label: '告警设备', value: alerts.length, color: 'var(--red)' },
+      { label: '平均负载', value: items.length ? Math.round(items.reduce((s, i) => s + i.load, 0) / items.length) : 0, color: 'var(--amber)' },
+    ],
+    items,
+    alerts: alerts.slice(0, 8),
+  }
+}
+
+// ============ 维保工单 ============
+const maintenanceNext: Record<MaintenanceStatus, MaintenanceStatus[]> = {
+  待处理: ['处理中', '已关闭'],
+  处理中: ['已完成', '已关闭'],
+  已完成: ['已关闭'],
+  已关闭: ['待处理'],
+}
+
+function buildMaintenance(devices: Device[]): MaintenanceOrder[] {
+  const types = ['预防性维保', '故障维修', '设备点检']
+  const descriptions = ['更换易损件并校准精度', '巡检异常噪声，排查传动机构', '按计划完成精度校验', '清理冷却系统，补充润滑油脂']
+  const list: MaintenanceOrder[] = []
+  for (let i = 1; i <= 18; i++) {
+    const device = devices[(i * 3) % devices.length]
+    const status = pick<MaintenanceStatus>(['待处理', '待处理', '处理中', '处理中', '已完成', '已关闭'])
+    list.push({
+      id: `MT-2026-${pad4(i)}`,
+      title: `${device.name} · ${types[i % types.length]}`,
+      deviceId: device.id,
+      deviceName: device.name,
+      type: types[i % types.length],
+      assignee: owners[(i + 2) % owners.length],
+      priority: pick<MaintenancePriority>(['紧急', '高', '中', '中', '低']),
+      status,
+      planDate: dayLabel(-8 + (i % 17)),
+      finishDate: status === '已完成' || status === '已关闭' ? dayLabel(-3 + (i % 8)) : '',
+      description: descriptions[i % descriptions.length],
+      createdAt: dayLabel(-12 + (i % 15)),
+    })
+  }
+  return list
+}
+
+function loadMaintenance(): MaintenanceOrder[] {
+  const raw = localStorage.getItem(MAINT_KEY)
+  if (raw) return JSON.parse(raw) as MaintenanceOrder[]
+  const list = buildMaintenance(loadDevices())
+  saveMaintenance(list)
+  return list
+}
+
+function saveMaintenance(list: MaintenanceOrder[]): void {
+  localStorage.setItem(MAINT_KEY, JSON.stringify(list))
+}
+
+export function fetchMaintenance(q: MaintenanceQuery = {}): MaintenanceOrder[] {
+  const text = q.keyword?.trim().toLowerCase() || ''
+  return loadMaintenance().filter((o) => {
+    if (text && !`${o.id} ${o.title} ${o.deviceName}`.toLowerCase().includes(text)) return false
+    if (q.deviceId && o.deviceId !== q.deviceId) return false
+    if (q.status && o.status !== q.status) return false
+    if (q.priority && o.priority !== q.priority) return false
+    if (q.assignee && o.assignee !== q.assignee) return false
+    return true
+  })
+}
+
+export function createMaintenance(payload: MaintenancePayload): MaintenanceOrder {
+  const device = loadDevices().find((d) => d.id === payload.deviceId)
+  if (!device) throw new Error('关联设备不存在')
+  const list = loadMaintenance()
+  const order: MaintenanceOrder = {
+    ...payload,
+    id: `MT-2026-${pad4(list.length + 1)}`,
+    deviceName: device.name,
+    status: '待处理',
+    finishDate: '',
+    createdAt: dayLabel(),
+  }
+  saveMaintenance([order, ...list])
+  return order
+}
+
+export function updateMaintenance(payload: MaintenanceUpdatePayload): MaintenanceOrder[] {
+  const list = loadMaintenance()
+  const current = list.find((o) => o.id === payload.id)
+  if (!current) throw new Error('维保工单不存在')
+  if (current.status === '已完成' || current.status === '已关闭') throw new Error('已结束的工单不能编辑')
+  const next = list.map((o) => (o.id === payload.id ? { ...o, ...payload } : o))
+  saveMaintenance(next)
+  return next
+}
+
+export function changeMaintenanceStatus(payload: MaintenanceStatusPayload): MaintenanceOrder[] {
+  const list = loadMaintenance()
+  const current = list.find((o) => o.id === payload.id)
+  if (!current) throw new Error('维保工单不存在')
+  if (!maintenanceNext[current.status].includes(payload.status)) {
+    throw new Error(`不能从「${current.status}」变为「${payload.status}」`)
+  }
+  const finishDate = payload.status === '已完成' || payload.status === '已关闭'
+    ? current.finishDate || dayLabel()
+    : ''
+  const next = list.map((o) => (o.id === payload.id ? { ...o, status: payload.status, finishDate } : o))
+  saveMaintenance(next)
+  return next
+}
+
+// ============ 能耗总览 / 能耗分析 ============
+const CARBON_FACTOR = 0.57
+let energyList: EnergyReading[] | null = null
+
+function buildEnergyReadings(): EnergyReading[] {
+  const list: EnergyReading[] = []
+  let id = 0
+  for (let day = 29; day >= 0; day--) {
+    const date = dayLabel(-day)
+    energyWorkshops.forEach((workshop, wi) => {
+      energyTypes.forEach((type) => {
+        const base = 860 + wi * 120 + Math.round(Math.sin((29 - day) / 4) * 80)
+        const baseline = Number((base * energyFactors[type]).toFixed(1))
+        const spike = rnd() > 0.94 ? 1.18 : 1
+        list.push({
+          id: ++id, date, workshop, type,
+          value: Number((baseline * (0.88 + rnd() * 0.2) * spike).toFixed(1)),
+          baseline,
+        })
+      })
+    })
+  }
+  return list
+}
+
+function fetchEnergyReadings(q: EnergyQuery = {}): EnergyReading[] {
+  if (!energyList) energyList = buildEnergyReadings()
+  return energyList.filter((item) => {
+    if (q.startDate && item.date < q.startDate) return false
+    if (q.endDate && item.date > q.endDate) return false
+    if (q.workshop && item.workshop !== q.workshop) return false
+    if (q.type && item.type !== q.type) return false
+    return true
+  })
+}
+
+function groupEnergy(list: EnergyReading[], key: (item: EnergyReading) => string) {
+  const map = new Map<string, { value: number; baseline: number }>()
+  list.forEach((item) => {
+    const current = map.get(key(item)) ?? { value: 0, baseline: 0 }
+    current.value += item.value
+    current.baseline += item.baseline
+    map.set(key(item), current)
+  })
+  return [...map].map(([name, sum]) => ({ name, value: Math.round(sum.value), baseline: Math.round(sum.baseline) }))
+}
+
+/** 流向矩阵直接来自读数表，避免用总量占比估算来源到车间的分配 */
+function buildFlow(list: EnergyReading[]): EnergyFlow {
+  const links = new Map<string, { source: string; target: string; value: number }>()
+  const sources = new Map<string, number>()
+  const workshops = new Map<string, number>()
+  list.forEach((item) => {
+    const key = `${item.type}|${item.workshop}`
+    const link = links.get(key) ?? { source: item.type, target: item.workshop, value: 0 }
+    link.value += item.value
+    links.set(key, link)
+    sources.set(item.type, (sources.get(item.type) ?? 0) + item.value)
+    workshops.set(item.workshop, (workshops.get(item.workshop) ?? 0) + item.value)
+  })
+  return {
+    sources: [...sources].map(([name, value]) => ({ name, value: Math.round(value) })),
+    workshops: [...workshops].map(([name, value]) => ({ name, value: Math.round(value) })),
+    links: [...links.values()].map((item) => ({ ...item, value: Math.round(item.value) })),
+    total: Math.round(list.reduce((sum, item) => sum + item.value, 0)),
+  }
+}
+
+export function fetchEnergyOverview(): EnergyOverview {
+  const all = fetchEnergyReadings({ startDate: dayLabel(-13) })
+  const today = all.filter((item) => item.date === dayLabel())
+  const dates = [...new Set(all.map((item) => item.date))].sort()
+  const daily = dates.map((date) => {
+    const rows = all.filter((item) => item.date === date)
+    return {
+      date,
+      value: Math.round(rows.reduce((s, item) => s + item.value, 0)),
+      baseline: Math.round(rows.reduce((s, item) => s + item.baseline, 0)),
+    }
+  })
+  const todayValue = today.reduce((s, item) => s + item.value, 0)
+  const todayBaseline = today.reduce((s, item) => s + item.baseline, 0)
+  const total = daily.reduce((s, item) => s + item.value, 0)
+  const baseline = daily.reduce((s, item) => s + item.baseline, 0)
+  const change = todayBaseline ? ((todayValue - todayBaseline) / todayBaseline) * 100 : 0
+  const efficiency = baseline ? Number(((baseline - total) / baseline * 100).toFixed(1)) : 0
+  const alerts: EnergyOverview['alerts'] = []
+  all.filter((item) => item.value > item.baseline * 1.12).slice(0, 3).forEach((item) => {
+    alerts.push({
+      date: item.date,
+      text: `${item.workshop} ${item.type}能耗超出基准 ${Math.round((item.value / item.baseline - 1) * 100)}%`,
+      level: 'warn',
+    })
+  })
+  if (!alerts.length) alerts.push({ date: dayLabel(), text: '各车间能耗均在基准范围内', level: 'info' })
+
+  return {
+    kpis: [
+      { label: '今日能耗', value: Math.round(todayValue), unit: 'kWh', change: `${change >= 0 ? '+' : ''}${change.toFixed(1)}%`, direction: change > 0 ? 'up' : 'down' },
+      { label: '近14日累计', value: total, unit: 'kWh', change: `基准 ${baseline.toLocaleString()}`, direction: total > baseline ? 'up' : 'down' },
+      { label: '节能率', value: efficiency, unit: '%', change: efficiency >= 0 ? '优于基准' : '高于基准', direction: efficiency >= 0 ? 'down' : 'up' },
+      { label: '碳排放折算', value: Math.round(todayValue * CARBON_FACTOR), unit: 'kg', change: '按 0.57 kg/kWh', direction: 'down' },
+    ],
+    trendLabels: dates.map((date) => date.slice(5)),
+    trendActual: daily.map((item) => item.value),
+    trendBaseline: daily.map((item) => item.baseline),
+    types: groupEnergy(all, (item) => item.type).map(({ name, value }) => ({ name, value })),
+    workshops: groupEnergy(all, (item) => item.workshop),
+    efficiency,
+    carbon: Math.round(todayValue * CARBON_FACTOR),
+    alerts,
+    flow: buildFlow(all),
+  }
+}
+
+/** 日期 × 车间交叉矩阵：把四种能源读数合并到同一格，再算相对基准的偏离率 */
+function buildDeviation(list: EnergyReading[]): EnergyDeviation[] {
+  const workshops = [...new Set(list.map((item) => item.workshop))]
+  const dates = [...new Set(list.map((item) => item.date))].sort()
+  const cells = new Map<string, { actual: number; baseline: number }>()
+  list.forEach((item) => {
+    const key = `${item.date}|${item.workshop}`
+    const cell = cells.get(key) ?? { actual: 0, baseline: 0 }
+    cell.actual += item.value
+    cell.baseline += item.baseline
+    cells.set(key, cell)
+  })
+  return dates.flatMap((date) => workshops.map((workshop) => {
+    const cell = cells.get(`${date}|${workshop}`) ?? { actual: 0, baseline: 0 }
+    return {
+      date,
+      workshop,
+      actual: Math.round(cell.actual),
+      baseline: Math.round(cell.baseline),
+      rate: cell.baseline ? Number(((cell.actual / cell.baseline - 1) * 100).toFixed(1)) : 0,
+    }
+  }))
+}
+
+export function fetchEnergyAnalysis(q: EnergyQuery = {}): EnergyAnalysis {
+  const list = fetchEnergyReadings(q)
+  const dates = [...new Set(list.map((item) => item.date))].sort()
+  const daily = dates.map((date) => {
+    const rows = list.filter((item) => item.date === date)
+    return {
+      date,
+      value: Math.round(rows.reduce((s, item) => s + item.value, 0)),
+      baseline: Math.round(rows.reduce((s, item) => s + item.baseline, 0)),
+    }
+  })
+  const total = daily.reduce((s, item) => s + item.value, 0)
+  const baseline = daily.reduce((s, item) => s + item.baseline, 0)
+  const peak = daily.reduce((best, item) => (item.value > best.value ? item : best), { date: '', value: 0, baseline: 0 })
+  const workshops = groupEnergy(list, (item) => item.workshop)
+  const anomalies = list
+    .filter((item) => item.baseline && item.value > item.baseline * 1.15)
+    .sort((a, b) => (b.value / b.baseline) - (a.value / a.baseline))
+    .slice(0, 8)
+    .map((item) => ({
+      date: item.date,
+      workshop: item.workshop,
+      text: `${item.type}能耗 ${Math.round(item.value)} kWh，高于基准 ${Math.round(item.baseline)} kWh`,
+      deviation: Number(((item.value / item.baseline - 1) * 100).toFixed(1)),
+    }))
+  return {
+    labels: dates.map((date) => date.slice(5)),
+    actual: daily.map((item) => item.value),
+    baseline: daily.map((item) => item.baseline),
+    total,
+    saved: baseline - total,
+    peak: { label: peak.date, value: peak.value },
+    workshopCompare: workshops.map((item) => ({
+      name: item.name,
+      actual: item.value,
+      baseline: item.baseline,
+      rate: item.baseline ? Number(((item.value - item.baseline) / item.baseline * 100).toFixed(1)) : 0,
+    })),
+    typeShare: groupEnergy(list, (item) => item.type).map(({ name, value }) => ({ name, value })),
+    anomalies,
+    deviation: buildDeviation(list),
+  }
+}
+
+export function fetchEnergyFlow(q: EnergyQuery = {}): EnergyFlow {
+  return buildFlow(fetchEnergyReadings(q))
+}
+
+export function exportDevices(query: DeviceQuery = {}): MockFilePayload {
+  const csv = toCsv(
+    ['设备主键', '设备名称', '设备编号', '设备类型', '所属车间', '所属产线', '规格型号', '供应商', '安装日期', '状态', '责任人', '运行小时', '健康度(%)', '最近维保'],
+    fetchDevices(query).map((d) => [
+      d.id, d.name, d.code, d.type, d.workshop, d.line, d.model, d.vendor,
+      d.installedAt, d.status, d.owner, d.runtimeHours, d.health, d.lastMaintenance,
+    ]),
+  )
+  return { __blob: csvBlob(csv), filename: `设备台账_${dateStamp()}.csv` }
+}
+
+export function exportMaintenance(query: MaintenanceQuery = {}): MockFilePayload {
+  const csv = toCsv(
+    ['工单编号', '维保标题', '设备编号', '设备名称', '类型', '执行人', '优先级', '状态', '计划日期', '完成日期', '说明', '创建日期'],
+    fetchMaintenance(query).map((o) => [
+      o.id, o.title, o.deviceId, o.deviceName, o.type, o.assignee, o.priority,
+      o.status, o.planDate, o.finishDate, o.description, o.createdAt,
+    ]),
+  )
+  return { __blob: csvBlob(csv), filename: `维保工单_${dateStamp()}.csv` }
+}
+
+export function exportEnergy(query: EnergyQuery = {}): MockFilePayload {
+  const csv = toCsv(
+    ['日期', '车间', '能源类型', '实际能耗(kWh)', '基准能耗(kWh)', '偏差(%)'],
+    fetchEnergyReadings(query).map((item) => [
+      item.date, item.workshop, item.type, item.value.toFixed(1), item.baseline.toFixed(1),
+      item.baseline ? ((item.value / item.baseline - 1) * 100).toFixed(1) : '0.0',
+    ]),
+  )
+  return { __blob: csvBlob(csv), filename: `能耗明细_${dateStamp()}.csv` }
+}
+
 // ============ 菜单管理 ============
 /** 菜单列表：基础配置（含新增项）扁平化后应用本地覆盖项 */
 export function fetchMenus(): MenuManageItem[] {
@@ -744,4 +1199,279 @@ export function switchCurrentUser(id: string): CurrentUserView {
 export function resetAccess(): { roles: SysRole[]; users: SysUser[]; current: CurrentUserView } {
   resetAccessConfig()
   return { roles: loadRoles(), users: loadUsers(), current: getCurrentUser() }
+}
+
+// ============ 质检记录 / 质量追溯 ============
+const QUALITY_KEY = 'smartpulse-quality-checks'
+const STAGES: QualityStage[] = ['来料', '首件', '巡检', '终检']
+const qualityResults = ['合格', '合格', '合格', '合格', '返工', '报废'] as const
+
+function buildInitialChecks(): QualityCheck[] {
+  const products = ['智能控制盒 A2', '工业网关 G7', '传感器模组 S3', '驱动板 V5', '显示终端 D1']
+  const lines = ['总装一线', '总装二线', '焊装线', '涂装线', '冲压线', '包装线']
+  const inspectors = ['宋腾', '李娜', '王强', '陈静', '刘洋', '赵敏']
+  const defects = ['尺寸超差', '表面划伤', '焊接不良', '装配错位']
+  const list: QualityCheck[] = []
+  for (let i = 1; i <= 36; i++) {
+    const result = qualityResults[i % qualityResults.length]
+    const samples = 20 + Math.floor(Math.random() * 80)
+    list.push({
+      id: `QC-2026-${String(i).padStart(4, '0')}`,
+      batch: `BATCH-2026-${String(i).padStart(4, '0')}`,
+      product: products[i % products.length],
+      line: lines[i % lines.length],
+      workOrder: `WO-2026-${String(1 + (i % 66)).padStart(4, '0')}`,
+      stage: STAGES[(i - 1) % STAGES.length],
+      inspector: inspectors[i % inspectors.length],
+      result,
+      samples,
+      defects: result === '合格' ? 0 : 1 + Math.floor(Math.random() * 5),
+      defectType: result === '合格' ? '' : defects[i % defects.length],
+      remark: result === '合格' ? '各项指标符合标准' : '需按不良项处理',
+      createdAt: `${dayLabel(-28 + i)} ${pad(8 + (i % 10))}:${pad((i * 7) % 60)}:00`,
+    })
+  }
+  return list
+}
+
+function loadChecks(): QualityCheck[] {
+  const raw = localStorage.getItem(QUALITY_KEY)
+  if (raw) return JSON.parse(raw) as QualityCheck[]
+  const list = buildInitialChecks()
+  localStorage.setItem(QUALITY_KEY, JSON.stringify(list))
+  return list
+}
+function saveChecks(list: QualityCheck[]): void {
+  localStorage.setItem(QUALITY_KEY, JSON.stringify(list))
+}
+
+export function fetchChecks(q: QualityQuery = {}): QualityCheck[] {
+  const text = q.keyword?.trim().toLowerCase()
+  return loadChecks().filter((c) => {
+    if (text && ![c.id, c.batch, c.product, c.workOrder].some((v) => v.toLowerCase().includes(text))) return false
+    if (q.batch && c.batch !== q.batch) return false
+    if (q.result && c.result !== q.result) return false
+    if (q.stage && c.stage !== q.stage) return false
+    if (q.line && c.line !== q.line) return false
+    return true
+  }).reverse()
+}
+
+function nextCheckId(list: QualityCheck[]): string {
+  let index = list.length + 1
+  while (list.some((c) => c.id === `QC-2026-${String(index).padStart(4, '0')}`)) index++
+  return `QC-2026-${String(index).padStart(4, '0')}`
+}
+
+export function createCheck(payload: QualityPayload): QualityCheck {
+  if (!payload.batch.trim() || !payload.product.trim()) throw new Error('批次号和产品名称不能为空')
+  if (payload.defects > payload.samples) throw new Error('不良数不能大于抽检数')
+  const list = loadChecks()
+  const row: QualityCheck = {
+    ...payload, id: nextCheckId(list),
+    createdAt: `${dayLabel()} ${new Date().toTimeString().slice(0, 8)}`,
+  }
+  saveChecks([row, ...list])
+  return row
+}
+
+export function updateCheck(payload: QualityUpdatePayload): QualityCheck[] {
+  const list = loadChecks().map((c) => c.id === payload.id ? { ...c, ...payload } : c)
+  saveChecks(list)
+  return list
+}
+
+export function changeCheckResult(payload: QualityResultPayload): QualityCheck[] {
+  const list = loadChecks().map((c) => c.id === payload.id ? { ...c, result: payload.result } : c)
+  saveChecks(list)
+  return list
+}
+
+/** 按批次追溯：工序链按已检工序推进，任一不良工序后标记为待处理 */
+export function traceBatch(batch: string): Traceability {
+  const checks = loadChecks().filter((c) => c.batch === batch).reverse()
+  if (!checks.length) throw new Error(`批次 ${batch} 暂无质检记录`)
+  const done = new Set(checks.map((c) => c.stage))
+  let blocked = false
+  const stages = STAGES.map((stage) => {
+    if (done.has(stage)) {
+      const c = checks.find((item) => item.stage === stage)!
+      if (c.result !== '合格') blocked = true
+      return { name: stage, time: c.createdAt, operator: c.inspector, status: 'done' as const }
+    }
+    return { name: stage, time: '', operator: '', status: blocked ? 'pending' as const : 'current' as const }
+  })
+  const passed = checks.filter((c) => c.result === '合格').length
+  return {
+    batch, product: checks[0].product, line: checks[0].line, workOrder: checks[0].workOrder,
+    producedAt: checks[0].createdAt, stages, checks,
+    summary: {
+      total: checks.length, passed,
+      rework: checks.filter((c) => c.result === '返工').length,
+      scrap: checks.filter((c) => c.result === '报废').length,
+      passRate: Number((passed / checks.length * 100).toFixed(1)),
+    },
+  }
+}
+
+export function exportChecks(q: QualityQuery = {}): { __blob: Blob; filename: string } {
+  const rows = fetchChecks(q)
+  const head = '质检编号,批次号,产品,产线,工单,工序,检验员,判定,抽检数,不良数,不良项,检验时间\n'
+  const body = rows.map((c) => [c.id, c.batch, c.product, c.line, c.workOrder, c.stage, c.inspector,
+    c.result, c.samples, c.defects, c.defectType, c.createdAt].map(csvCell).join(',')).join('\n')
+  return { __blob: csvBlob(head + body), filename: `质检记录_${dateStamp()}.csv` }
+}
+
+// ============ 参数配置 ============
+const PARAM_KEY = 'smartpulse-params'
+const defaultParams: SysParam[] = [
+  { key: 'production.shiftHours', name: '单班工作时长', group: '生产', value: '8', valueType: 'number', description: '每班标准工时，单位小时', updatedAt: '' },
+  { key: 'production.targetOee', name: '目标设备综合效率', group: '生产', value: '90', valueType: 'number', description: 'OEE 预警阈值', updatedAt: '' },
+  { key: 'production.autoDispatch', name: '自动派发任务', group: '生产', value: 'false', valueType: 'boolean', description: '计划确认后自动派发', updatedAt: '' },
+  { key: 'quality.passRateLimit', name: '一次合格率下限', group: '质量', value: '95', valueType: 'number', description: '低于该值触发告警', updatedAt: '' },
+  { key: 'quality.sampleRatio', name: '抽检比例', group: '质量', value: '10', valueType: 'number', description: '默认抽检百分比', updatedAt: '' },
+  { key: 'quality.recheckEnabled', name: '终检复检', group: '质量', value: 'true', valueType: 'boolean', description: '不合格强制复检', updatedAt: '' },
+  { key: 'device.alarmTemp', name: '设备温度告警值', group: '设备', value: '85', valueType: 'number', description: '运行温度上限 ℃', updatedAt: '' },
+  { key: 'device.maintainCycle', name: '维保周期', group: '设备', value: '30', valueType: 'number', description: '预防性维保间隔天数', updatedAt: '' },
+  { key: 'system.sessionTimeout', name: '登录超时时间', group: '系统', value: '120', valueType: 'number', description: '无操作自动退出，分钟', updatedAt: '' },
+  { key: 'system.dateFormat', name: '日期格式', group: '系统', value: 'YYYY-MM-DD', valueType: 'string', description: '页面日期显示格式', updatedAt: '' },
+]
+function loadParams(): SysParam[] {
+  const raw = localStorage.getItem(PARAM_KEY)
+  if (raw) return JSON.parse(raw) as SysParam[]
+  localStorage.setItem(PARAM_KEY, JSON.stringify(defaultParams))
+  return defaultParams
+}
+export function fetchParams(group?: string): SysParam[] {
+  const list = loadParams()
+  return group ? list.filter((p) => p.group === group) : list
+}
+export function saveParam(payload: ParamPayload): SysParam[] {
+  if (payload.valueType === 'number' && Number.isNaN(Number(payload.value))) throw new Error('数值型参数的值必须是数字')
+  if (payload.valueType === 'boolean' && !['true', 'false'].includes(payload.value)) throw new Error('布尔型参数的值只能是 true 或 false')
+  const updated = { ...payload, updatedAt: `${dayLabel()} ${new Date().toTimeString().slice(0, 8)}` }
+  const list = loadParams()
+  const next = list.some((p) => p.key === payload.key)
+    ? list.map((p) => p.key === payload.key ? updated : p)
+    : [...list, updated]
+  localStorage.setItem(PARAM_KEY, JSON.stringify(next))
+  return next
+}
+export function deleteParam(key: string): SysParam[] {
+  const next = loadParams().filter((p) => p.key !== key)
+  localStorage.setItem(PARAM_KEY, JSON.stringify(next))
+  return next
+}
+
+// ============ 数据字典 ============
+const DICT_KEY = 'smartpulse-dicts'
+const defaultDicts: DictItem[] = [
+  { id: 1, type: 'defect_type', label: '尺寸超差', value: 'size', sortOrder: 1, enabled: true, remark: '' },
+  { id: 2, type: 'defect_type', label: '表面划伤', value: 'scratch', sortOrder: 2, enabled: true, remark: '' },
+  { id: 3, type: 'defect_type', label: '焊接不良', value: 'weld', sortOrder: 3, enabled: true, remark: '' },
+  { id: 4, type: 'defect_type', label: '装配错位', value: 'assembly', sortOrder: 4, enabled: true, remark: '' },
+  { id: 5, type: 'device_type', label: '数控机床', value: 'cnc', sortOrder: 1, enabled: true, remark: '' },
+  { id: 6, type: 'device_type', label: '工业机器人', value: 'robot', sortOrder: 2, enabled: true, remark: '' },
+  { id: 7, type: 'device_type', label: '输送设备', value: 'conveyor', sortOrder: 3, enabled: true, remark: '' },
+  { id: 8, type: 'maintain_type', label: '预防性维保', value: 'preventive', sortOrder: 1, enabled: true, remark: '' },
+  { id: 9, type: 'maintain_type', label: '故障维修', value: 'repair', sortOrder: 2, enabled: true, remark: '' },
+  { id: 10, type: 'maintain_type', label: '设备点检', value: 'inspect', sortOrder: 3, enabled: true, remark: '' },
+]
+function loadDicts(): DictItem[] {
+  const raw = localStorage.getItem(DICT_KEY)
+  if (raw) return JSON.parse(raw) as DictItem[]
+  localStorage.setItem(DICT_KEY, JSON.stringify(defaultDicts))
+  return defaultDicts
+}
+export function fetchDicts(type?: string): DictItem[] {
+  const list = loadDicts()
+  return type ? list.filter((d) => d.type === type) : list
+}
+function nextDictId(list: DictItem[]): number {
+  return list.length ? Math.max(...list.map((d) => d.id)) + 1 : 1
+}
+export function createDict(payload: DictPayload): DictItem[] {
+  if (!payload.type.trim() || !payload.label.trim() || !payload.value.trim()) throw new Error('字典类型、名称、值不能为空')
+  const list = loadDicts()
+  if (list.some((d) => d.type === payload.type && d.value === payload.value)) throw new Error(`字典值 ${payload.value} 在该类型下已存在`)
+  localStorage.setItem(DICT_KEY, JSON.stringify([...list, { ...payload, id: nextDictId(list) }]))
+  return fetchDicts()
+}
+export function updateDict(payload: DictUpdatePayload): DictItem[] {
+  const list = loadDicts().map((d) => d.id === payload.id ? { ...d, ...payload } : d)
+  localStorage.setItem(DICT_KEY, JSON.stringify(list))
+  return list
+}
+export function deleteDict(id: number): DictItem[] {
+  const next = loadDicts().filter((d) => d.id !== id)
+  localStorage.setItem(DICT_KEY, JSON.stringify(next))
+  return next
+}
+
+// ============ 通知设置 ============
+const NOTICE_KEY = 'smartpulse-notices'
+const defaultNotices: NoticeSetting[] = [
+  { id: 'NS-0001', event: '设备告警', channel: '站内信', enabled: true, receivers: '设备主管,维修组', template: '设备 {device} 触发 {level} 告警', updatedAt: '' },
+  { id: 'NS-0002', event: '设备告警', channel: '邮件', enabled: false, receivers: '设备主管', template: '设备 {device} 运行异常，请及时处理', updatedAt: '' },
+  { id: 'NS-0003', event: '质检异常', channel: '站内信', enabled: true, receivers: '质量员,生产主管', template: '批次 {batch} 检出不良，请复核', updatedAt: '' },
+  { id: 'NS-0004', event: '工单完工', channel: '站内信', enabled: true, receivers: '计划员', template: '工单 {order} 已完工', updatedAt: '' },
+  { id: 'NS-0005', event: '能耗超标', channel: '邮件', enabled: false, receivers: '能源管理员', template: '车间 {workshop} 能耗超出基准', updatedAt: '' },
+]
+function loadNotices(): NoticeSetting[] {
+  const raw = localStorage.getItem(NOTICE_KEY)
+  if (raw) return JSON.parse(raw) as NoticeSetting[]
+  localStorage.setItem(NOTICE_KEY, JSON.stringify(defaultNotices))
+  return defaultNotices
+}
+export function fetchNotices(): NoticeSetting[] { return loadNotices() }
+function nextNoticeId(list: NoticeSetting[]): string {
+  let index = list.length + 1
+  while (list.some((n) => n.id === `NS-${String(index).padStart(4, '0')}`)) index++
+  return `NS-${String(index).padStart(4, '0')}`
+}
+export function createNotice(payload: NoticePayload): NoticeSetting[] {
+  if (!payload.event.trim() || !payload.channel.trim()) throw new Error('通知事件和渠道不能为空')
+  const list = loadNotices()
+  if (list.some((n) => n.event === payload.event && n.channel === payload.channel)) throw new Error('该事件渠道已配置')
+  const row = { ...payload, id: nextNoticeId(list), updatedAt: `${dayLabel()} ${new Date().toTimeString().slice(0, 8)}` }
+  localStorage.setItem(NOTICE_KEY, JSON.stringify([...list, row]))
+  return fetchNotices()
+}
+export function updateNotice(payload: NoticeUpdatePayload): NoticeSetting[] {
+  const list = loadNotices().map((n) => n.id === payload.id
+    ? { ...n, ...payload, updatedAt: `${dayLabel()} ${new Date().toTimeString().slice(0, 8)}` } : n)
+  localStorage.setItem(NOTICE_KEY, JSON.stringify(list))
+  return list
+}
+export function deleteNotice(id: string): NoticeSetting[] {
+  const next = loadNotices().filter((n) => n.id !== id)
+  localStorage.setItem(NOTICE_KEY, JSON.stringify(next))
+  return next
+}
+
+// ============ 角色增删改 ============
+export function createRole(payload: RolePayload): SysRole[] {
+  const name = payload.name.trim()
+  if (!name) throw new Error('角色名称不能为空')
+  const list = loadRoles()
+  if (list.some((r) => r.name === name)) throw new Error(`角色 ${name} 已存在`)
+  let index = list.length + 1
+  while (list.some((r) => r.id === `role-${index}`)) index++
+  saveRoles([...list, { id: `role-${index}`, name, desc: payload.desc.trim(), menuKeys: [], builtin: false }])
+  return loadRoles()
+}
+export function updateRole(payload: RoleUpdatePayload): SysRole[] {
+  const list = loadRoles().map((r) => r.id === payload.id
+    ? { ...r, name: payload.name.trim(), desc: payload.desc.trim() } : r)
+  saveRoles(list)
+  return list
+}
+export function deleteRole(id: string): SysRole[] {
+  const role = loadRoles().find((r) => r.id === id)
+  if (!role) throw new Error('角色不存在')
+  if (role.builtin) throw new Error('内置角色不可删除')
+  if (loadUsers().some((u) => u.roleId === id)) throw new Error('仍有用户使用该角色，请先调整用户角色')
+  const next = loadRoles().filter((r) => r.id !== id)
+  saveRoles(next)
+  return next
 }

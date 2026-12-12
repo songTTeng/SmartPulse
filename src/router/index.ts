@@ -23,8 +23,19 @@ const SPECIAL_VIEWS: Record<string, RouteRecordRaw['component']> = {
   WorkOrder: () => import('@/views/production/WorkOrderView.vue'),
   PlanBoard: () => import('@/views/production/PlanBoardView.vue'),
   Dispatch: () => import('@/views/production/TaskDispatchView.vue'),
+  DeviceList: () => import('@/views/device/DeviceListView.vue'),
+  DeviceMonitor: () => import('@/views/device/DeviceMonitorView.vue'),
+  Maintenance: () => import('@/views/device/MaintenanceView.vue'),
+  EnergyOverview: () => import('@/views/energy/EnergyOverviewView.vue'),
+  EnergyAnalysis: () => import('@/views/energy/EnergyAnalysisView.vue'),
   MenuManage: () => import('@/views/system/MenuManageView.vue'),
   UserManage: () => import('@/views/system/UserManageView.vue'),
+  RoleManage: () => import('@/views/system/RoleManageView.vue'),
+  ParamConfig: () => import('@/views/system/ParamConfigView.vue'),
+  DictConfig: () => import('@/views/system/DictConfigView.vue'),
+  NoticeConfig: () => import('@/views/system/NoticeConfigView.vue'),
+  QualityCheck: () => import('@/views/quality/QualityCheckView.vue'),
+  Traceability: () => import('@/views/quality/TraceabilityView.vue'),
 }
 
 const PlaceholderView = () => import('@/views/common/ModulePlaceholderView.vue')
