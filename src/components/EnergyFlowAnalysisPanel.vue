@@ -293,7 +293,7 @@ onBeforeUnmount(() => {
 .efa-node-workshop {
   right: 0; width: 116px; justify-content: flex-end;
   border-right: 3px solid var(--cyan);
-  background: linear-gradient(270deg, rgba(44, 227, 255, 0.16), transparent);
+  background: linear-gradient(270deg, color-mix(in srgb, var(--cyan) 16%, transparent), transparent);
 }
 
 .efa-empty {

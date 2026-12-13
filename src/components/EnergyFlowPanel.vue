@@ -239,14 +239,14 @@ onBeforeUnmount(() => {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   width: 116px; height: 116px; border: 1px solid var(--cyan); border-radius: 50%;
   background: radial-gradient(circle, var(--bg-stage) 40%, rgba(8, 145, 178, 0.08) 100%);
-  box-shadow: 0 0 0 6px rgba(44, 227, 255, 0.05), inset 0 0 18px rgba(44, 227, 255, 0.12);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--cyan) 5%, transparent), inset 0 0 18px color-mix(in srgb, var(--cyan) 12%, transparent);
   animation: ef-core-pulse 6s ease-in-out infinite;
   .ef-core-value { font-family: var(--font-num); font-size: 22px; font-weight: 700; color: var(--cyan); }
   .ef-core-unit { margin-top: 3px; font-size: 10px; color: var(--text-dim); }
 }
 @keyframes ef-core-pulse {
-  0%, 100% { box-shadow: 0 0 0 6px rgba(44, 227, 255, 0.04), inset 0 0 18px rgba(44, 227, 255, 0.1); }
-  50% { box-shadow: 0 0 0 10px rgba(44, 227, 255, 0.08), inset 0 0 24px rgba(44, 227, 255, 0.2); }
+  0%, 100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--cyan) 4%, transparent), inset 0 0 18px color-mix(in srgb, var(--cyan) 10%, transparent); }
+  50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--cyan) 8%, transparent), inset 0 0 24px color-mix(in srgb, var(--cyan) 20%, transparent); }
 }
 
 .ef-column {
@@ -264,7 +264,7 @@ onBeforeUnmount(() => {
   .ef-node-dot { flex: 0 0 auto; width: 5px; height: 5px; border-radius: 50%; background: var(--node-color, var(--cyan)); box-shadow: 0 0 6px var(--node-color, var(--cyan)); }
   .ef-node-name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: var(--text); }
   .ef-node-value { flex: 0 0 auto; font-family: var(--font-num); font-size: 12px; color: var(--text-dim); }
-  &.is-active { transform: translateX(2px); border-color: var(--node-color, var(--cyan)); box-shadow: 0 0 12px rgba(44, 227, 255, 0.18); }
+  &.is-active { transform: translateX(2px); border-color: var(--node-color, var(--cyan)); box-shadow: 0 0 12px color-mix(in srgb, var(--cyan) 18%, transparent); }
   &.is-dim { opacity: 0.35; }
 }
 .ef-workshops .ef-node { flex-direction: row; justify-content: flex-end; }

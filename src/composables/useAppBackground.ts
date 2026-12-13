@@ -1,9 +1,9 @@
 import { computed, ref } from 'vue'
 
-// 换用新 key：旧版本保存的 #f5f5f5 不再覆盖新默认色，用户仍可在面板里随时切换
-const STORAGE_KEY = 'app-bg-color-v2'
-/** 默认浅蓝灰：比纯白更耐看，白色面板压在上面层次清晰、文字对比充足 */
-export const DEFAULT_BG = '#e9eef5'
+// 升版 key：旧版本保存的自定义色不再覆盖新默认色，用户仍可在面板里随时切换
+const STORAGE_KEY = 'app-bg-color-v3'
+/** 默认雾灰蓝：低饱和中性冷色，白色面板与深色文字压在上面层次清晰 */
+export const DEFAULT_BG = '#eef2f6'
 
 /** 当前背景是否为浅色，供菜单、顶栏主题联动 */
 export const isLightBg = ref<boolean>(false)
@@ -19,16 +19,14 @@ export interface BgPreset {
   color: string
 }
 
-/** 预置背景色：第一项为默认浅色，其余保留原工业风深色，切换后全站同步生效 */
+/** 预置背景色：同一冷色系由浅到深，第一项为默认；自定义取色器仍保留 */
 export const bgPresets: BgPreset[] = [
-  { name: '雾霭蓝', color: '#e9eef5' },
-  { name: '云白', color: '#f5f5f5' },
-  { name: '深空蓝', color: '#030a14' },
-  { name: '曜石黑', color: '#0a0d12' },
-  { name: '午夜紫', color: '#120a1f' },
-  { name: '墨绿', color: '#04140f' },
-  { name: '钢青', color: '#061a24' },
-  { name: '暗红', color: '#1a080c' },
+  { name: '雾灰蓝', color: '#eef2f6' },
+  { name: '云白', color: '#f7f9fb' },
+  { name: '岩灰', color: '#dfe5ec' },
+  { name: '钢青', color: '#0a2029' },
+  { name: '深空蓝', color: '#0b1a2b' },
+  { name: '曜石黑', color: '#10141a' },
 ]
 
 function loadColor(): string {
@@ -113,31 +111,34 @@ const DARK_FOREGROUND: Record<string, string> = {
   '--menu-open-text': '#d9ecff',
 }
 
-/** 浅色背景下的前景色：加深文字与强调色，保证在白底上的对比度 */
+/**
+ * 浅色背景下的前景色：统一为「石板蓝灰文字 + 青蓝主色」单一色族，
+ * 绿收敛为同族 teal，橙/红只作为语义色，避免强调色铺满色环显得杂乱。
+ */
 const LIGHT_FOREGROUND: Record<string, string> = {
-  '--text': '#1b2b3a',
-  '--text-dim': '#5b7185',
-  '--text-faint': '#93a4b3',
-  '--line': 'rgba(42, 96, 140, 0.16)',
-  '--line-strong': 'rgba(20, 102, 200, 0.45)',
-  '--cyan': '#0891b2',
+  '--text': '#16283a',
+  '--text-dim': '#52697f',
+  '--text-faint': '#8698a9',
+  '--line': 'rgba(30, 74, 110, 0.14)',
+  '--line-strong': 'rgba(14, 116, 144, 0.42)',
+  '--cyan': '#0e7490',
   '--blue': '#2563eb',
-  '--green': '#0f9d76',
-  '--amber': '#d97706',
-  '--orange': '#d97706',
-  '--red': '#e11d48',
-  '--bg-alert': 'rgba(42, 96, 140, 0.06)',
-  '--bg-alert-danger': 'rgba(225, 29, 72, 0.08)',
-  // 侧边栏菜单：浅色底上用深字 + 青色高亮，保证在任何浅色配置下都清晰
-  '--menu-text': '#22344a',
-  '--menu-text-dim': '#5b7185',
-  '--menu-icon': '#60778e',
-  '--menu-hover-bg': 'rgba(8, 145, 178, 0.1)',
+  '--green': '#0d9488',
+  '--amber': '#b45309',
+  '--orange': '#b45309',
+  '--red': '#dc2626',
+  '--bg-alert': 'rgba(14, 116, 144, 0.06)',
+  '--bg-alert-danger': 'rgba(220, 38, 38, 0.07)',
+  // 侧边栏菜单：浅色底上用深字 + 青蓝高亮，保证在任何浅色配置下都清晰
+  '--menu-text': '#1c3045',
+  '--menu-text-dim': '#52697f',
+  '--menu-icon': '#607c94',
+  '--menu-hover-bg': 'rgba(14, 116, 144, 0.09)',
   '--menu-hover-text': '#0e7490',
-  '--menu-active-bg': 'rgba(8, 145, 178, 0.16)',
+  '--menu-active-bg': 'rgba(14, 116, 144, 0.14)',
   '--menu-active-text': '#0e7490',
-  '--menu-active-bar': '#0891b2',
-  '--menu-open-text': '#1b2b3a',
+  '--menu-active-bar': '#0e7490',
+  '--menu-open-text': '#16283a',
 }
 
 /** WCAG 相对亮度，>0.45 判定为浅色背景 */
@@ -155,14 +156,15 @@ export function applyBackground(color: string): void {
   const light = isLightColor(color)
   root.style.setProperty('--bg-deep', color)
   root.style.setProperty('--bg-panel', light ? '#ffffff' : lighten(color, 0.055))
-  root.style.setProperty('--bg-glow', light ? lighten(color, 0.32) : lighten(color, 0.17))
+  // 柔光与主色同色族，避免浅底上残留深色主题的灰白光斑
+  root.style.setProperty('--bg-glow', light ? 'color-mix(in srgb, var(--cyan) 7%, #ffffff)' : lighten(color, 0.17))
   root.style.setProperty('--bg-panel-solid', light ? '#ffffff' : derive(color, 0.03))
-  // 侧边栏 / 顶栏 / 主内容区——整体大背景跟随背景色
-  root.style.setProperty('--bg-sider-top', derive(color, 0.06))
-  root.style.setProperty('--bg-sider-bottom', derive(color, 0.012))
-  root.style.setProperty('--bg-main', derive(color, 0.01))
-  root.style.setProperty('--bg-header', derive(color, 0.055, 0.88))
-  root.style.setProperty('--bg-glow-quiet', derive(color, 0.17, 0.22))
+  // 浅色档：侧栏略深、主区略亮、白色卡片最上层，形成稳定的三级明度层次
+  root.style.setProperty('--bg-sider-top', derive(color, light ? -0.022 : 0.06))
+  root.style.setProperty('--bg-sider-bottom', derive(color, light ? -0.045 : 0.012))
+  root.style.setProperty('--bg-main', derive(color, light ? 0.012 : 0.01))
+  root.style.setProperty('--bg-header', light ? 'rgba(255, 255, 255, 0.88)' : derive(color, 0.055, 0.88))
+  root.style.setProperty('--bg-glow-quiet', light ? 'color-mix(in srgb, var(--cyan) 9%, transparent)' : derive(color, 0.17, 0.22))
   // 面板 / 舞台 / 全屏按钮
   root.style.setProperty('--bg-panel-a', light ? 'rgba(255, 255, 255, 0.97)' : derive(color, 0.085, 0.86))
   root.style.setProperty('--bg-panel-b', light ? 'rgba(247, 250, 253, 0.94)' : derive(color, 0.03, 0.72))

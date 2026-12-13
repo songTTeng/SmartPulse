@@ -84,7 +84,7 @@ const stats = computed(() => {
     content: '';
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at 85% 50%, rgba(44, 227, 255, 0.12), transparent 55%);
+    background: radial-gradient(circle at 85% 50%, color-mix(in srgb, var(--cyan) 12%, transparent), transparent 55%);
     pointer-events: none;
   }
 
@@ -125,15 +125,15 @@ const stats = computed(() => {
     .deco-ring {
       position: absolute;
       inset: 0;
-      border: 1px solid rgba(44, 227, 255, 0.35);
+      border: 1px solid color-mix(in srgb, var(--cyan) 35%, transparent);
       border-radius: 50%;
-      box-shadow: 0 0 24px rgba(44, 227, 255, 0.12), inset 0 0 24px rgba(44, 227, 255, 0.08);
+      box-shadow: 0 0 24px color-mix(in srgb, var(--cyan) 12%, transparent), inset 0 0 24px color-mix(in srgb, var(--cyan) 8%, transparent);
     }
 
     .deco-ring-inner {
       inset: 22px;
       border-style: dashed;
-      border-color: rgba(44, 227, 255, 0.25);
+      border-color: color-mix(in srgb, var(--cyan) 25%, transparent);
       animation: ring-spin 18s linear infinite;
     }
 
@@ -205,11 +205,11 @@ const stats = computed(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid rgba(44, 227, 255, 0.4);
+    border: 1px solid color-mix(in srgb, var(--cyan) 40%, transparent);
     border-radius: 50%;
     color: var(--cyan);
     font-size: 24px;
-    box-shadow: 0 0 18px rgba(44, 227, 255, 0.15);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--cyan) 15%, transparent);
   }
 
   .placeholder-title {
@@ -225,7 +225,7 @@ const stats = computed(() => {
       margin: 0 4px;
       padding: 2px 6px;
       border-radius: 3px;
-      background: rgba(44, 227, 255, 0.08);
+      background: color-mix(in srgb, var(--cyan) 8%, transparent);
       color: var(--cyan);
       font-family: var(--font-num);
     }

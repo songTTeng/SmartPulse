@@ -234,7 +234,7 @@ async function onExport(): Promise<void> {
     div {
       position: relative; height: 100%; border-radius: 4px;
       background: linear-gradient(90deg, #0e7490, var(--cyan));
-      box-shadow: 0 0 8px rgba(44, 227, 255, 0.25);
+      box-shadow: 0 0 8px color-mix(in srgb, var(--cyan) 25%, transparent);
     }
   }
   .eo-rank-value { font-family: var(--font-num); font-size: 13px; color: var(--text); text-align: right; em { font-size: 10px; font-style: normal; color: var(--text-faint); } }

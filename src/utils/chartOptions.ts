@@ -10,17 +10,17 @@ function theme<T>(light: T, dark: T): T {
   return isSceneLight.value ? light : dark
 }
 
-const axisText = (): string => theme('#5b7185', '#7198b8')
-const splitLine = (): string => theme('rgba(42, 96, 140, 0.14)', 'rgba(72, 150, 200, 0.13)')
-const axisLine = (): string => theme('rgba(42, 96, 140, 0.22)', 'rgba(72, 150, 200, 0.28)')
+const axisText = (): string => theme('#52697f', '#7198b8')
+const splitLine = (): string => theme('rgba(30, 74, 110, 0.14)', 'rgba(72, 150, 200, 0.13)')
+const axisLine = (): string => theme('rgba(30, 74, 110, 0.22)', 'rgba(72, 150, 200, 0.28)')
 
 const tooltip = () =>
   theme(
     {
       backgroundColor: 'rgba(255, 255, 255, 0.96)',
-      borderColor: 'rgba(20, 102, 200, 0.3)',
+      borderColor: 'rgba(14, 116, 144, 0.3)',
       borderWidth: 1,
-      textStyle: { color: '#1b2b3a', fontSize: 12 },
+      textStyle: { color: '#16283a', fontSize: 12 },
       extraCssText: 'box-shadow: 0 6px 20px rgba(15, 43, 70, 0.14);',
     },
     {
@@ -36,7 +36,7 @@ export function buildTrendOption(hours: string[], actual: number[], plan: number
   const light = isSceneLight.value
   return {
     animationDuration: 700,
-    color: theme(['#0891b2', '#d97706'], ['#2ce3ff', '#ffb547']),
+    color: theme(['#0e7490', '#b45309'], ['#2ce3ff', '#ffb547']),
     tooltip: { trigger: 'axis', ...tooltip() },
     legend: {
       top: 0,
@@ -73,14 +73,14 @@ export function buildTrendOption(hours: string[], actual: number[], plan: number
         data: actual,
         lineStyle: {
           width: 2,
-          color: theme('#0891b2', '#2ce3ff'),
-          shadowColor: light ? 'rgba(8, 145, 178, 0.2)' : 'rgba(44, 227, 255, 0.6)',
+          color: theme('#0e7490', '#2ce3ff'),
+          shadowColor: light ? 'rgba(14, 116, 144, 0.2)' : 'rgba(44, 227, 255, 0.6)',
           shadowBlur: light ? 0 : 10,
         },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: light ? 'rgba(8, 145, 178, 0.24)' : 'rgba(44, 227, 255, 0.42)' },
-            { offset: 1, color: light ? 'rgba(8, 145, 178, 0)' : 'rgba(44, 227, 255, 0.01)' },
+            { offset: 0, color: light ? 'rgba(14, 116, 144, 0.24)' : 'rgba(44, 227, 255, 0.42)' },
+            { offset: 1, color: light ? 'rgba(14, 116, 144, 0)' : 'rgba(44, 227, 255, 0.01)' },
           ]),
         },
       },
@@ -90,7 +90,7 @@ export function buildTrendOption(hours: string[], actual: number[], plan: number
         smooth: true,
         symbol: 'none',
         data: plan,
-        lineStyle: { width: 1.5, type: 'dashed', color: theme('#d97706', '#ffb547'), opacity: 0.75 },
+        lineStyle: { width: 1.5, type: 'dashed', color: theme('#b45309', '#ffb547'), opacity: 0.75 },
       },
     ],
   }
@@ -125,12 +125,12 @@ export function buildWorkshopOption(names: string[], values: number[]): EChartsO
         itemStyle: {
           borderRadius: [2, 2, 0, 0],
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: light ? '#0891b2' : '#2ce3ff' },
+            { offset: 0, color: light ? '#0e7490' : '#2ce3ff' },
             { offset: 1, color: light ? 'rgba(37, 99, 235, 0.3)' : 'rgba(34, 92, 255, 0.25)' },
           ]),
         },
         showBackground: true,
-        backgroundStyle: { color: light ? 'rgba(42, 96, 140, 0.08)' : 'rgba(58, 148, 200, 0.08)' },
+        backgroundStyle: { color: light ? 'rgba(30, 74, 110, 0.08)' : 'rgba(58, 148, 200, 0.08)' },
       },
     ],
   }
@@ -139,7 +139,7 @@ export function buildWorkshopOption(names: string[], values: number[]): EChartsO
 export function buildEnergyOption(energy: Array<{ name: string; value: number }>): EChartsOption {
   const total = energy.reduce((sum, item) => sum + item.value, 0)
   const palette = theme(
-    ['#0891b2', '#2563eb', '#d97706', '#0f9d76'],
+    ['#0e7490', '#2563eb', '#b45309', '#0d9488'],
     ['#2ce3ff', '#3d7dff', '#ffb547', '#36e0a8'],
   )
   return {
@@ -177,7 +177,7 @@ export function buildEnergyOption(energy: Array<{ name: string; value: number }>
         type: 'text',
         left: 'center',
         top: '54%',
-        style: { text: '总能耗 kWh', fill: theme('#5b7185', '#5c8baa'), fontSize: 11 },
+        style: { text: '总能耗 kWh', fill: theme('#52697f', '#5c8baa'), fontSize: 11 },
       },
     ],
     series: [
@@ -210,10 +210,10 @@ export function buildEnergyTrendOption(labels: string[], actual: number[], basel
     yMin = Math.max(0, low - pad)
     yMax = high + pad
   }
-  const actualColor = theme('#0891b2', '#2ce3ff')
+  const actualColor = theme('#0e7490', '#2ce3ff')
   return {
     animationDuration: 700,
-    color: theme(['#0891b2', '#d97706'], ['#2ce3ff', '#ffb547']),
+    color: theme(['#0e7490', '#b45309'], ['#2ce3ff', '#ffb547']),
     tooltip: { trigger: 'axis', valueFormatter: (v) => `${Number(v).toLocaleString()} kWh`, ...tooltip() },
     legend: {
       top: 0,
@@ -261,8 +261,8 @@ export function buildEnergyTrendOption(labels: string[], actual: number[], basel
         itemStyle: { color: actualColor, borderColor: theme('#fff', '#07182c'), borderWidth: 1.5 },
         areaStyle: {
           color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: light ? 'rgba(8, 145, 178, 0.26)' : 'rgba(44, 227, 255, 0.42)' },
-            { offset: 1, color: light ? 'rgba(8, 145, 178, 0)' : 'rgba(44, 227, 255, 0.01)' },
+            { offset: 0, color: light ? 'rgba(14, 116, 144, 0.26)' : 'rgba(44, 227, 255, 0.42)' },
+            { offset: 1, color: light ? 'rgba(14, 116, 144, 0)' : 'rgba(44, 227, 255, 0.01)' },
           ]),
         },
       },
@@ -272,7 +272,7 @@ export function buildEnergyTrendOption(labels: string[], actual: number[], basel
         smooth: true,
         symbol: 'none',
         data: baseline,
-        lineStyle: { width: 1.5, type: 'dashed', color: theme('#d97706', '#ffb547'), opacity: 0.85 },
+        lineStyle: { width: 1.5, type: 'dashed', color: theme('#b45309', '#ffb547'), opacity: 0.85 },
       },
     ],
   }
@@ -284,7 +284,7 @@ export function buildEnergyCompareOption(
 ): EChartsOption {
   return {
     animationDuration: 700,
-    color: theme(['#0891b2', '#cbd5e1'], ['#2ce3ff', '#4e7192']),
+    color: theme(['#0e7490', '#cbd5e1'], ['#2ce3ff', '#4e7192']),
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...tooltip() },
     legend: { top: 0, right: 4, textStyle: { color: axisText(), fontSize: 11 } },
     grid: { left: 84, right: 16, top: 34, bottom: 20 },
@@ -323,9 +323,9 @@ export function buildRadarOption(radar: Array<{ name: string; value: number; max
       radius: '63%',
       splitNumber: 4,
       indicator: safeRadar.map((item) => ({ name: item.name, max: item.max })),
-      axisName: { color: theme('#5b7185', '#8fb4d0'), fontSize: 11 },
+      axisName: { color: theme('#52697f', '#8fb4d0'), fontSize: 11 },
       axisLine: { lineStyle: { color: axisLine() } },
-      splitLine: { lineStyle: { color: light ? 'rgba(42, 96, 140, 0.16)' : 'rgba(72, 150, 200, 0.2)' } },
+      splitLine: { lineStyle: { color: light ? 'rgba(30, 74, 110, 0.16)' : 'rgba(72, 150, 200, 0.2)' } },
       splitArea: {
         areaStyle: {
           color: light
@@ -342,9 +342,9 @@ export function buildRadarOption(radar: Array<{ name: string; value: number; max
           {
             value: safeRadar.map((item) => item.value),
             name: '设备健康度',
-            lineStyle: { color: theme('#0891b2', '#2ce3ff'), width: 2 },
-            itemStyle: { color: theme('#0891b2', '#2ce3ff') },
-            areaStyle: { color: light ? 'rgba(8, 145, 178, 0.18)' : 'rgba(44, 227, 255, 0.28)' },
+            lineStyle: { color: theme('#0e7490', '#2ce3ff'), width: 2 },
+            itemStyle: { color: theme('#0e7490', '#2ce3ff') },
+            areaStyle: { color: light ? 'rgba(14, 116, 144, 0.18)' : 'rgba(44, 227, 255, 0.28)' },
           },
         ],
       },
@@ -358,6 +358,6 @@ export const ENERGY_FLOW_TYPES = ['电力', '天然气', '压缩空气', '蒸汽
 /** 能源流向配色与能源构成一致，节点和流带共用一套色板 */
 export const energyFlowPalette = (): string[] =>
   theme(
-    ['#0891b2', '#2563eb', '#d97706', '#0f9d76'],
+    ['#0e7490', '#2563eb', '#b45309', '#0d9488'],
     ['#2ce3ff', '#3d7dff', '#ffb547', '#36e0a8'],
   )

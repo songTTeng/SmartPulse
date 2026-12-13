@@ -1,40 +1,44 @@
 :root {
-  --bg-deep: #030a14;
-  /* 背景色配置派生变量：全部由 useAppBackground 动态写入，此处为首屏兜底值 */
-  --bg-panel: #111721;
-  --bg-glow: #2e343c;
-  --bg-panel-solid: #07182c;
+  /* 首屏兜底值 = useAppBackground 的默认雾灰蓝档派生结果，避免加载瞬间闪深色 */
+  --bg-deep: #eef2f6;
+  --bg-panel: #ffffff;
+  --bg-glow: color-mix(in srgb, var(--cyan) 7%, #ffffff);
+  --bg-panel-solid: #ffffff;
   /* 侧边栏 / 顶栏 / 主内容区——整体大背景 */
-  --bg-sider-top: #07172f;
-  --bg-sider-bottom: #040d19;
-  --bg-main: #040c18;
-  --bg-header: rgba(7, 22, 44, 0.88);
-  --bg-glow-quiet: rgba(14, 48, 95, 0.22);
+  --bg-sider-top: #e7ecf2;
+  --bg-sider-bottom: #dfe7ee;
+  --bg-main: #f2f5f8;
+  --bg-header: rgba(255, 255, 255, 0.88);
+  --bg-glow-quiet: color-mix(in srgb, var(--cyan) 9%, transparent);
   /* 面板 / 舞台 / 全屏按钮 */
-  --bg-panel-a: rgba(9, 29, 58, 0.86);
-  --bg-panel-b: rgba(5, 17, 33, 0.72);
-  --bg-stage: rgba(4, 12, 24, 0.32);
-  --bg-toggle: rgba(7, 22, 44, 0.85);
-  --line: rgba(56, 148, 198, 0.26);
-  --line-strong: rgba(64, 196, 255, 0.55);
-  --cyan: #2ce3ff;
-  --blue: #3d7dff;
-  --green: #36e0a8;
-  --amber: #ffb547;
-  --red: #ff5470;
-  --text: #d9ecff;
-  --text-dim: #7fa3c4;
-  --text-faint: #4e7192;
-  /* 侧边栏菜单专用变量（深色兜底，实际由 useAppBackground 按明暗写入） */
-  --menu-text: #e6f3ff;
-  --menu-text-dim: #a7c4de;
-  --menu-icon: #9db9d2;
-  --menu-hover-bg: rgba(56, 189, 248, 0.14);
-  --menu-hover-text: #ffffff;
-  --menu-active-bg: rgba(44, 227, 255, 0.2);
-  --menu-active-text: #ffffff;
-  --menu-active-bar: #2ce3ff;
-  --menu-open-text: #d9ecff;
+  --bg-panel-a: rgba(255, 255, 255, 0.97);
+  --bg-panel-b: rgba(247, 250, 253, 0.94);
+  --bg-stage: rgba(255, 255, 255, 0.72);
+  --bg-toggle: rgba(255, 255, 255, 0.92);
+  --line: rgba(30, 74, 110, 0.14);
+  --line-strong: rgba(14, 116, 144, 0.42);
+  /* 单一青蓝主色 + 收敛的语义色，避免强调色铺满色环 */
+  --cyan: #0e7490;
+  --blue: #2563eb;
+  --green: #0d9488;
+  --amber: #b45309;
+  --orange: #b45309;
+  --red: #dc2626;
+  --text: #16283a;
+  --text-dim: #52697f;
+  --text-faint: #8698a9;
+  --bg-alert: rgba(14, 116, 144, 0.06);
+  --bg-alert-danger: rgba(220, 38, 38, 0.07);
+  /* 侧边栏菜单专用变量（浅色默认档，实际由 useAppBackground 按明暗写入） */
+  --menu-text: #1c3045;
+  --menu-text-dim: #52697f;
+  --menu-icon: #607c94;
+  --menu-hover-bg: rgba(14, 116, 144, 0.09);
+  --menu-hover-text: #0e7490;
+  --menu-active-bg: rgba(14, 116, 144, 0.14);
+  --menu-active-text: #0e7490;
+  --menu-active-bar: #0e7490;
+  --menu-open-text: #16283a;
   --font-num: 'DIN Alternate', 'Bahnschrift', 'Segoe UI', sans-serif;
 }
 
@@ -73,7 +77,7 @@ button {
     background: rgba(0, 0, 0, 0.2);
   }
   thumb {
-    background: rgba(44, 227, 255, 0.35);
+    background: color-mix(in srgb, var(--cyan) 35%, transparent);
   }
 }
 
@@ -118,8 +122,8 @@ button {
 }
 
 @keyframes radar-core-pulse {
-  0%, 100% { box-shadow: 0 0 0 5px rgba(44, 227, 255, 0.06), inset 0 0 18px rgba(44, 227, 255, 0.14); }
-  50% { box-shadow: 0 0 0 11px rgba(44, 227, 255, 0.11), inset 0 0 26px rgba(44, 227, 255, 0.26); }
+  0%, 100% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--cyan) 6%, transparent), inset 0 0 18px color-mix(in srgb, var(--cyan) 14%, transparent); }
+  50% { box-shadow: 0 0 0 11px color-mix(in srgb, var(--cyan) 11%, transparent), inset 0 0 26px color-mix(in srgb, var(--cyan) 26%, transparent); }
 }
 
 @keyframes bars-scan {
@@ -146,11 +150,11 @@ button {
 @keyframes twin-core-pulse {
   0%, 100% {
     transform: scale(1);
-    box-shadow: 0 0 44px rgba(44, 227, 255, 0.55), inset 0 0 20px rgba(255, 255, 255, 0.5);
+    box-shadow: 0 0 44px color-mix(in srgb, var(--cyan) 55%, transparent), inset 0 0 20px rgba(255, 255, 255, 0.5);
   }
   50% {
     transform: scale(1.04);
-    box-shadow: 0 0 68px rgba(44, 227, 255, 0.9), inset 0 0 26px rgba(255, 255, 255, 0.7);
+    box-shadow: 0 0 68px color-mix(in srgb, var(--cyan) 90%, transparent), inset 0 0 26px rgba(255, 255, 255, 0.7);
   }
 }
 
@@ -174,7 +178,7 @@ button {
 
   .app-sider {
     background: linear-gradient(180deg, var(--bg-sider-top), var(--bg-sider-bottom));
-    border-right: 1px solid rgba(56, 148, 198, 0.2);
+    border-right: 1px solid var(--line);
 
     .sider-logo {
       height: 64px;
@@ -182,7 +186,7 @@ button {
       align-items: center;
       justify-content: center;
       padding: 0 12px;
-      border-bottom: 1px solid rgba(56, 148, 198, 0.16);
+      border-bottom: 1px solid var(--line);
       white-space: nowrap;
       overflow: hidden;
 
@@ -192,7 +196,7 @@ button {
         height: auto;
         max-height: 56px;
         object-fit: contain;
-        filter: drop-shadow(0 0 4px rgba(44, 227, 255, 0.35));
+        filter: drop-shadow(0 0 4px color-mix(in srgb, var(--cyan) 35%, transparent));
       }
 
       // 折叠态：只显示图形标，缩到 36px 保证四周留白
@@ -200,7 +204,7 @@ button {
         width: 36px;
         height: 36px;
         object-fit: contain;
-        filter: drop-shadow(0 0 4px rgba(44, 227, 255, 0.5));
+        filter: drop-shadow(0 0 4px color-mix(in srgb, var(--cyan) 50%, transparent));
       }
     }
 
@@ -300,7 +304,7 @@ button {
       gap: 18px;
       padding: 0 22px;
       background: var(--bg-header);
-      border-bottom: 1px solid rgba(56, 148, 198, 0.2);
+      border-bottom: 1px solid var(--line);
 
       .header-collapse {
         flex: 0 0 auto;
@@ -309,15 +313,15 @@ button {
         display: flex;
         align-items: center;
         justify-content: center;
-        background: rgba(44, 227, 255, 0.08);
-        border: 1px solid rgba(44, 227, 255, 0.25);
+        background: color-mix(in srgb, var(--cyan) 8%, transparent);
+        border: 1px solid color-mix(in srgb, var(--cyan) 25%, transparent);
         border-radius: 4px;
         color: var(--cyan);
         font-size: 16px;
         cursor: pointer;
         transition: all 0.2s;
         &:hover {
-          background: rgba(44, 227, 255, 0.18);
+          background: color-mix(in srgb, var(--cyan) 18%, transparent);
         }
       }
 
@@ -1153,7 +1157,7 @@ button {
             font-weight: 700;
             letter-spacing: 10px;
             color: var(--text);
-            text-shadow: 0 0 18px rgba(44, 227, 255, 0.55);
+            text-shadow: 0 0 18px color-mix(in srgb, var(--cyan) 55%, transparent);
           }
           .header-subtitle {
             margin-top: 4px;
@@ -1221,7 +1225,7 @@ button {
       width: 28px;
       height: 28px;
       border: 0 solid var(--cyan);
-      filter: drop-shadow(0 0 6px rgba(44, 227, 255, 0.6));
+      filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cyan) 60%, transparent));
     }
 
     &::after {
@@ -1238,11 +1242,9 @@ button {
     }
   }
 
-  // 四角只是垂直/水平方向不同，用一张轴向表生成，避免四份重复规则
-  $corners: (tl: (top, left), tr: (top, right), bl: (bottom, left), br: (bottom, right));
-  @each $name, $axes in $corners {
-    $v: nth($axes, 1);
-    $h: nth($axes, 2);
+  // 四角只是垂直/水平方向不同，用一张轴向表直接解构生成，避免四份重复规则
+  $corners: (tl, top, left), (tr, top, right), (bl, bottom, left), (br, bottom, right);
+  @each $name, $v, $h in $corners {
     .corner-#{$name} {
       #{$v}: 0;
       #{$h}: 0;
@@ -1278,7 +1280,7 @@ button {
     left: 0;
     width: 100%;
     height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(44, 227, 255, 0.65), transparent);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--cyan) 65%, transparent), transparent);
   }
 
   .panel-corner {
@@ -1382,7 +1384,7 @@ button {
       top: -18px;
       width: 70px;
       height: 70px;
-      border: 1px solid rgba(44, 227, 255, 0.16);
+      border: 1px solid color-mix(in srgb, var(--cyan) 16%, transparent);
       transform: rotate(45deg);
     }
     .metric-label {
@@ -1396,7 +1398,7 @@ button {
       font-weight: 700;
       line-height: 1.1;
       color: var(--cyan);
-      text-shadow: 0 0 14px rgba(44, 227, 255, 0.35);
+      text-shadow: 0 0 14px color-mix(in srgb, var(--cyan) 35%, transparent);
       small {
         font-size: 13px;
         margin-left: 4px;
@@ -1452,7 +1454,7 @@ button {
       .rank-fill {
         height: 100%;
         background: linear-gradient(90deg, #1a6cff, var(--cyan));
-        box-shadow: 0 0 10px rgba(44, 227, 255, 0.6);
+        box-shadow: 0 0 10px color-mix(in srgb, var(--cyan) 60%, transparent);
         transition: width 0.6s ease;
       }
     }
@@ -1598,7 +1600,7 @@ button {
           font-family: var(--font-num);
           font-size: 24px;
           color: var(--cyan);
-          text-shadow: 0 0 12px rgba(44, 227, 255, 0.4);
+          text-shadow: 0 0 12px color-mix(in srgb, var(--cyan) 40%, transparent);
         }
         .label {
           font-size: 11px;
@@ -1632,7 +1634,7 @@ button {
   .ticker-label {
     flex: 0 0 auto;
     padding: 4px 10px;
-    background: linear-gradient(90deg, rgba(44, 227, 255, 0.22), transparent);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--cyan) 22%, transparent), transparent);
     color: var(--cyan);
     font-size: 12px;
     letter-spacing: 2px;
@@ -1798,12 +1800,14 @@ html.theme-light {
     .panel-head-title,
     .caption-title,
     .stage-metric .num {
-      text-shadow: 0 0 16px rgba(44, 227, 255, 0.35);
+      text-shadow: 0 0 16px color-mix(in srgb, var(--cyan) 35%, transparent);
     }
   }
 
-  // 首页跟随主题：浅色下把核心环、准星、发光调高一档，避免深青配白底发虚
+  // 首页跟随主题：收掉大面积青光、调高核心环对比，避免浅底上标题小字被光晕压住
   .home-page {
+    --home-glow: color-mix(in srgb, var(--cyan) 10%, transparent);
+    --home-grid: color-mix(in srgb, var(--cyan) 4%, transparent);
     --core-ring-a: color-mix(in srgb, var(--cyan) 55%, transparent);
     --core-ring-b: color-mix(in srgb, var(--blue) 65%, transparent);
     --core-ring-c: color-mix(in srgb, var(--cyan) 70%, transparent);

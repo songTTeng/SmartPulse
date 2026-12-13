@@ -265,7 +265,7 @@ function logout() {
   height: 30px;
   border: 1px solid var(--line-strong);
   border-radius: 4px;
-  background: rgba(44, 227, 255, 0.05);
+  background: color-mix(in srgb, var(--cyan) 5%, transparent);
   color: var(--cyan);
   font-size: 17px;
   cursor: pointer;
@@ -274,8 +274,8 @@ function logout() {
   &:hover,
   &.is-active {
     border-color: var(--cyan);
-    background: rgba(44, 227, 255, 0.16);
-    box-shadow: 0 0 10px rgba(44, 227, 255, 0.35);
+    background: color-mix(in srgb, var(--cyan) 16%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--cyan) 35%, transparent);
   }
 }
 
@@ -285,9 +285,9 @@ function logout() {
   gap: 8px;
   height: 30px;
   padding: 0 11px;
-  border: 1px solid rgba(56, 148, 198, 0.3);
+  border: 1px solid var(--line-strong);
   border-radius: 4px;
-  background: rgba(44, 227, 255, 0.05);
+  background: color-mix(in srgb, var(--cyan) 5%, transparent);
   color: var(--text-dim);
   font-size: 12px;
   cursor: pointer;
@@ -295,7 +295,7 @@ function logout() {
 
   &:hover {
     border-color: var(--cyan);
-    background: rgba(44, 227, 255, 0.12);
+    background: color-mix(in srgb, var(--cyan) 12%, transparent);
     color: var(--text);
   }
 
@@ -303,8 +303,8 @@ function logout() {
     width: 14px;
     height: 14px;
     border-radius: 3px;
-    border: 1px solid rgba(44, 227, 255, 0.6);
-    box-shadow: 0 0 8px rgba(44, 227, 255, 0.35);
+    border: 1px solid color-mix(in srgb, var(--cyan) 60%, transparent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--cyan) 35%, transparent);
   }
 
   .theme-arrow {
@@ -334,7 +334,7 @@ function logout() {
       justify-content: center;
       width: 32px;
       height: 32px;
-      border: 1px solid rgba(120, 190, 230, 0.3);
+      border: 1px solid var(--line-strong);
       border-radius: 5px;
       color: var(--cyan);
       font-size: 14px;
@@ -347,7 +347,7 @@ function logout() {
 
       &.is-active {
         border-color: var(--cyan);
-        box-shadow: 0 0 0 2px rgba(44, 227, 255, 0.2), 0 0 12px rgba(44, 227, 255, 0.4);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--cyan) 20%, transparent), 0 0 12px color-mix(in srgb, var(--cyan) 40%, transparent);
       }
     }
   }
@@ -357,7 +357,7 @@ function logout() {
     align-items: center;
     gap: 10px;
     padding-top: 12px;
-    border-top: 1px solid rgba(56, 148, 198, 0.2);
+    border-top: 1px solid var(--line);
     font-size: 12px;
     color: var(--text-dim);
 
@@ -365,7 +365,7 @@ function logout() {
       width: 34px;
       height: 26px;
       padding: 0;
-      border: 1px solid rgba(120, 190, 230, 0.3);
+      border: 1px solid var(--line-strong);
       border-radius: 4px;
       background: transparent;
       cursor: pointer;
@@ -383,9 +383,9 @@ function logout() {
     width: 100%;
     height: 30px;
     margin-top: 12px;
-    border: 1px solid rgba(56, 148, 198, 0.3);
+    border: 1px solid var(--line-strong);
     border-radius: 4px;
-    background: rgba(44, 227, 255, 0.05);
+    background: color-mix(in srgb, var(--cyan) 5%, transparent);
     color: var(--text-dim);
     font-size: 12px;
     cursor: pointer;

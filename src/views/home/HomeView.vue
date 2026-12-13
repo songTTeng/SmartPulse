@@ -259,7 +259,15 @@ const rings = ref([
 ])
 
 // 柱图/指标环按位置取主题变量，不沿用接口里的固定色值，切换背景色时自动跟随
-const BAR_THEME_COLORS = ['var(--cyan)', 'var(--green)', 'var(--blue)', 'var(--cyan)', 'var(--amber)', 'var(--green)']
+// 同族青蓝梯度取代六色并列，仅一根琥珀作视觉焦点；随全局主色联动
+const BAR_THEME_COLORS = [
+  'color-mix(in srgb, var(--cyan) 74%, #ffffff)',
+  'var(--cyan)',
+  'color-mix(in srgb, var(--cyan) 80%, var(--blue))',
+  'color-mix(in srgb, var(--cyan) 86%, #ffffff)',
+  'var(--amber)',
+  'color-mix(in srgb, var(--cyan) 88%, var(--green))',
+]
 const RING_THEME_COLORS = ['var(--cyan)', 'var(--green)', 'var(--amber)']
 const barViews = computed(() => bars.value.map((bar, i) => ({ ...bar, c1: BAR_THEME_COLORS[i % BAR_THEME_COLORS.length] })))
 const ringViews = computed(() => rings.value.map((ring, i) => ({ ...ring, color: RING_THEME_COLORS[i % RING_THEME_COLORS.length] })))

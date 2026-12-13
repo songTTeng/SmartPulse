@@ -47,7 +47,7 @@
             {{ kpi.up ? '▲' : '▼' }} {{ kpi.delta }}%
           </span>
           <svg class="po-kpi-spark" viewBox="0 0 90 30" preserveAspectRatio="none">
-            <polyline :points="kpi.points" fill="none" :stroke="kpi.color" stroke-width="1.6" opacity="0.85" />
+            <polyline :points="kpi.points" fill="none" :style="{ stroke: kpi.color }" stroke-width="1.6" opacity="0.85" />
           </svg>
         </div>
       </div>
@@ -183,10 +183,11 @@ interface PEvent {
 
 // ============ KPI 数据 ============
 const kpis: Kpi[] = [
-  { label: '今日产量', unit: ' 件', color: '#2ce3ff', target: 12846, decimals: 0, up: true, delta: '8.2', ratio: 0.012, icon: markRaw(IconApps) },
-  { label: '一次良品率', unit: '%', color: '#36e0a8', target: 98.6, decimals: 1, up: true, delta: '0.4', ratio: 0.004, icon: markRaw(IconHeart) },
-  { label: '设备综合效率', unit: '%', color: '#3d7dff', target: 92.4, decimals: 1, up: true, delta: '1.6', ratio: 0.004, icon: markRaw(IconSettings) },
-  { label: '在制工单', unit: ' 单', color: '#ffb547', target: 36, decimals: 0, up: false, delta: '2.1', ratio: 0.06, icon: markRaw(IconBarChart) },
+  // KPI 色走全局主题变量，与图表/主色板保持一致（SVG 折线用 style.stroke 才能解析变量）
+  { label: '今日产量', unit: ' 件', color: 'var(--cyan)', target: 12846, decimals: 0, up: true, delta: '8.2', ratio: 0.012, icon: markRaw(IconApps) },
+  { label: '一次良品率', unit: '%', color: 'var(--green)', target: 98.6, decimals: 1, up: true, delta: '0.4', ratio: 0.004, icon: markRaw(IconHeart) },
+  { label: '设备综合效率', unit: '%', color: 'var(--blue)', target: 92.4, decimals: 1, up: true, delta: '1.6', ratio: 0.004, icon: markRaw(IconSettings) },
+  { label: '在制工单', unit: ' 单', color: 'var(--amber)', target: 36, decimals: 0, up: false, delta: '2.1', ratio: 0.06, icon: markRaw(IconBarChart) },
 ]
 // 接口返回的 KPI 目标值；首屏骨架值与 kpis.target 一致，接口返回后整体替换
 const kpiTargets = ref<number[]>(kpis.map((k) => k.target))
@@ -272,9 +273,9 @@ const fpyRate = computed(() => ((funnelStages.value[5].value / funnelStages.valu
 // ============ 图表配置（随主题切换配色） ============
 const trendOption = computed<EChartsOption>(() => {
   const light = isSceneLight.value
-  const axisColor = light ? '#5b7185' : '#5f88a8'
-  const splitColor = light ? 'rgba(42,96,140,.1)' : 'rgba(72,150,200,.12)'
-  const lineColor = light ? '#0891b2' : '#2ce3ff'
+  const axisColor = light ? '#52697f' : '#5f88a8'
+  const splitColor = light ? 'rgba(30,74,110,.12)' : 'rgba(72,150,200,.12)'
+  const lineColor = light ? '#0e7490' : '#2ce3ff'
   return {
     animationDuration: 400,
     grid: { left: 44, right: 16, top: 30, bottom: 28 },
@@ -289,8 +290,8 @@ const trendOption = computed<EChartsOption>(() => {
     tooltip: {
       trigger: 'axis',
       backgroundColor: light ? 'rgba(255,255,255,.96)' : 'rgba(6,22,40,.94)',
-      borderColor: light ? 'rgba(20,102,200,.3)' : 'rgba(44,227,255,.35)',
-      textStyle: { color: light ? '#1b2b3a' : '#d9ecff', fontSize: 11 },
+      borderColor: light ? 'rgba(14,116,144,.3)' : 'rgba(44,227,255,.35)',
+      textStyle: { color: light ? '#16283a' : '#d9ecff', fontSize: 11 },
     },
     xAxis: {
       type: 'category',
@@ -315,13 +316,13 @@ const trendOption = computed<EChartsOption>(() => {
         smooth: true,
         symbol: 'none',
         data: trendActual.value,
-        lineStyle: { width: 2, color: lineColor, shadowColor: light ? 'rgba(8,145,178,.25)' : 'rgba(44,227,255,.6)', shadowBlur: 8 },
+        lineStyle: { width: 2, color: lineColor, shadowColor: light ? 'rgba(14,116,144,.25)' : 'rgba(44,227,255,.6)', shadowBlur: 8 },
         areaStyle: {
           color: {
             type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
             colorStops: [
-              { offset: 0, color: light ? 'rgba(8,145,178,.22)' : 'rgba(44,227,255,.35)' },
-              { offset: 1, color: light ? 'rgba(8,145,178,0)' : 'rgba(44,227,255,0)' },
+              { offset: 0, color: light ? 'rgba(14,116,144,.22)' : 'rgba(44,227,255,.35)' },
+              { offset: 1, color: light ? 'rgba(14,116,144,0)' : 'rgba(44,227,255,0)' },
             ],
           },
         },
@@ -332,7 +333,7 @@ const trendOption = computed<EChartsOption>(() => {
         smooth: true,
         symbol: 'none',
         data: trendTarget.value,
-        lineStyle: { width: 1.5, type: 'dashed', color: light ? '#d97706' : '#ffb547' },
+        lineStyle: { width: 1.5, type: 'dashed', color: light ? '#b45309' : '#ffb547' },
       },
     ],
   }
@@ -340,8 +341,8 @@ const trendOption = computed<EChartsOption>(() => {
 
 const loadOption = computed<EChartsOption>(() => {
   const light = isSceneLight.value
-  const axisColor = light ? '#5b7185' : '#8fb0cc'
-  const splitColor = light ? 'rgba(42,96,140,.1)' : 'rgba(72,150,200,.12)'
+  const axisColor = light ? '#52697f' : '#8fb0cc'
+  const splitColor = light ? 'rgba(30,74,110,.12)' : 'rgba(72,150,200,.12)'
   return {
     animationDuration: 400,
     grid: { left: 62, right: 30, top: 10, bottom: 20 },
@@ -349,8 +350,8 @@ const loadOption = computed<EChartsOption>(() => {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
       backgroundColor: light ? 'rgba(255,255,255,.96)' : 'rgba(6,22,40,.94)',
-      borderColor: light ? 'rgba(20,102,200,.3)' : 'rgba(44,227,255,.35)',
-      textStyle: { color: light ? '#1b2b3a' : '#d9ecff', fontSize: 11 },
+      borderColor: light ? 'rgba(14,116,144,.3)' : 'rgba(44,227,255,.35)',
+      textStyle: { color: light ? '#16283a' : '#d9ecff', fontSize: 11 },
       valueFormatter: (v) => `${v}%`,
     },
     xAxis: {
@@ -378,7 +379,7 @@ const loadOption = computed<EChartsOption>(() => {
             color: {
               type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
               colorStops: light
-                ? [{ offset: 0, color: '#0891b2' }, { offset: 1, color: '#38bdf8' }]
+                ? [{ offset: 0, color: '#0e7490' }, { offset: 1, color: '#3b9fb8' }]
                 : [{ offset: 0, color: '#1466c8' }, { offset: 1, color: '#2ce3ff' }],
             },
           },
@@ -397,8 +398,8 @@ const funnelOption = computed<EChartsOption>(() => {
     tooltip: {
       trigger: 'item',
       backgroundColor: light ? 'rgba(255,255,255,.96)' : 'rgba(6,22,40,.94)',
-      borderColor: light ? 'rgba(20,102,200,.3)' : 'rgba(44,227,255,.35)',
-      textStyle: { color: light ? '#1b2b3a' : '#d9ecff', fontSize: 11 },
+      borderColor: light ? 'rgba(14,116,144,.3)' : 'rgba(44,227,255,.35)',
+      textStyle: { color: light ? '#16283a' : '#d9ecff', fontSize: 11 },
       formatter: '{b}: {c} 件',
     },
     series: [
@@ -431,7 +432,10 @@ const funnelOption = computed<EChartsOption>(() => {
           name: s.name,
           value: s.value,
           itemStyle: {
-            color: ['#2ce3ff', '#3d7dff', '#6366f1', '#8b5cf6', '#ec4899', '#36e0a8'][i],
+            // 浅色档用同族青蓝色阶，深色档保留霓虹色板
+            color: (light
+              ? ['#0e7490', '#117e9c', '#1689a6', '#1f96b0', '#2fa6ba', '#0d9488']
+              : ['#2ce3ff', '#3d7dff', '#6366f1', '#8b5cf6', '#ec4899', '#36e0a8'])[i],
             opacity: 0.9 - i * 0.06,
           },
         })),
@@ -786,7 +790,7 @@ onBeforeUnmount(() => {
       }
     }
     &.is-run .po-line-badge { background: #16a34a; }
-    &.is-idle .po-line-badge { background: #d97706; }
+    &.is-idle .po-line-badge { background: #b45309; }
     &.is-alarm .po-line-badge { background: #dc2626; }
 
     .po-line-order {
@@ -815,7 +819,7 @@ onBeforeUnmount(() => {
       .po-line-progress-fill {
         height: 100%;
         border-radius: 3px;
-        background: linear-gradient(90deg, #1466c8, #2ce3ff);
+        background: linear-gradient(90deg, var(--blue), var(--cyan));
         transition: width 0.6s ease;
       }
     }

@@ -78,8 +78,8 @@ function cellStyle(workshop: string, date: string): Record<string, string> {
   const ratio = Math.min(1, Math.abs(rate) / 16)
   const light = isSceneLight.value
   const color = rate > 0
-    ? (light ? '#d92d3c' : '#ff5470')
-    : (light ? '#0f9d76' : '#36e0a8')
+    ? (light ? '#dc2626' : '#ff5470')
+    : (light ? '#0d9488' : '#36e0a8')
   return {
     background: rgba(color, 0.1 + ratio * 0.6),
     color: rate > 0 && ratio > 0.6 ? '#ffffff' : 'var(--text)',
