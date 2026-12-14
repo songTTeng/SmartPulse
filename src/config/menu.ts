@@ -19,6 +19,7 @@ import {
   IconCodeSandbox,
   IconNotification,
   IconMenu,
+  IconRobot,
 } from '@arco-design/web-vue/es/icon'
 
 /**
@@ -92,6 +93,15 @@ export const menuConfig: MenuItem[] = [
     children: [
       { key: 'QualityCheck', title: '质检记录', icon: IconSafe, type: 'item' },
       { key: 'Traceability', title: '质量追溯', icon: IconBranch, type: 'item' },
+    ],
+  },
+  {
+    key: 'Agent',
+    title: '智能体',
+    icon: IconRobot,
+    type: 'group',
+    children: [
+      { key: 'AgentChat', title: 'AI 助手', icon: IconRobot, type: 'item' },
     ],
   },
   {
