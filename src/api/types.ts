@@ -9,6 +9,17 @@ export interface ApiResult<T> {
   data: T
 }
 
+/** 服务端分页通用结构：list 为当前页数据，total 为筛选后的总条数 */
+export interface PageResult<T> {
+  list: T[]
+  total: number
+}
+/** 服务端分页通用入参 */
+export interface PageParams {
+  page: number
+  pageSize: number
+}
+
 /** 业务数据类型集中在此声明，页面从 '@/api' 引入，避免和页面耦合 */
 
 export interface Metric {
@@ -79,6 +90,15 @@ export interface ProductionOverview {
 export type OrderStatus = '生产中' | '待排产' | '已完工' | '已暂停' | '已取消'
 export type OrderPriority = '紧急' | '高' | '中' | '低'
 
+/** 通用附件：上传后落库的结构，前后端共用 */
+export interface Attachment {
+  uid: string        // 唯一标识，用于列表 key 与删除
+  name: string       // 原始文件名
+  url: string        // 访问地址，如 /uploads/2026/12/xxx.png
+  size: number       // 字节数
+  mime: string       // MIME 类型
+}
+
 /** 工单 */
 export interface WorkOrder {
   id: string
@@ -91,6 +111,7 @@ export interface WorkOrder {
   priority: OrderPriority
   owner: string
   planEnd: string
+  attachments: Attachment[]
 }
 
 /** 工单查询参数 */
@@ -102,6 +123,25 @@ export interface WorkOrderQuery {
   priority?: string
   startDate?: string
   endDate?: string
+}
+
+/** 新建工单参数：编号由后端生成，进度初始为 0 */
+export interface WorkOrderPayload {
+  name: string
+  product: string
+  line: string
+  qty: number
+  status: OrderStatus
+  priority: OrderPriority
+  owner: string
+  planEnd: string
+  attachments: Attachment[]
+}
+
+/** 编辑工单参数：编号不可改，进度可维护 */
+export interface WorkOrderUpdatePayload extends WorkOrderPayload {
+  id: string
+  done: number
 }
 
 // ============ 计划看板 / 任务派发 ============

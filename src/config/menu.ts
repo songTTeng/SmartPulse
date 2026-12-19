@@ -52,6 +52,7 @@ export const menuConfig: MenuItem[] = [
     children: [
       { key: 'ProductionOverview', title: '产线总览', icon: IconBarChart, type: 'item' },
       { key: 'WorkOrder', title: '工单管理', icon: IconBook, type: 'item' },
+      // 新增工单录入页不作为菜单项：由工单管理页的新增/编辑/查看按钮跳转进入，路由在 router 中单独声明
       {
         key: 'Scheduling',
         title: '排程调度',

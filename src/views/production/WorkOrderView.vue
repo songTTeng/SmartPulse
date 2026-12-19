@@ -85,8 +85,12 @@
       <div class="wo-section-head">
         <span class="wo-section-title">工单列表</span>
         <span class="wo-section-en">WORK ORDER LIST</span>
-        <span class="wo-list-total">共 <b>{{ filtered.length }}</b> 条记录</span>
+        <span class="wo-list-total">共 <b>{{ pageTotal }}</b> 条记录</span>
         <div class="wo-list-tools">
+          <a-button type="primary" size="small" @click="onCreate">
+            <template #icon><IconPlus /></template>
+            新增工单
+          </a-button>
           <a-button size="small" :loading="templateLoading" @click="onDownloadTemplate">
             <template #icon><IconDownload /></template>
             下载模板
@@ -122,7 +126,7 @@
       <div class="wo-table">
         <a-table
           :columns="columns"
-          :data="paged"
+          :data="pageList"
           :loading="listLoading"
           :pagination="false"
           row-key="id"
@@ -150,6 +154,7 @@
           </template>
           <template #action="{ record }">
             <a-button type="text" size="small" @click="onView(record)">查看</a-button>
+            <a-button type="text" size="small" @click="onEdit(record)">编辑</a-button>
           </template>
         </a-table>
       </div>
@@ -159,7 +164,7 @@
         <a-pagination
           v-model:current="page"
           v-model:page-size="pageSize"
-          :total="filtered.length"
+          :total="pageTotal"
           :page-size-options="[10, 20, 50]"
           show-total
           show-jumper
@@ -171,12 +176,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { Message } from '@arco-design/web-vue'
-import { IconSearch, IconRefresh, IconDownload, IconUpload } from '@arco-design/web-vue/es/icon'
+import { IconSearch, IconRefresh, IconDownload, IconUpload, IconPlus } from '@arco-design/web-vue/es/icon'
 import PageContainer from '@/components/PageContainer.vue'
 import {
-  getWorkOrders, exportWorkOrders, downloadWorkOrderTemplate, importWorkOrders,
+  getWorkOrders, getWorkOrderPage, exportWorkOrders, downloadWorkOrderTemplate, importWorkOrders,
 } from '@/api'
 import type { WorkOrder, WorkOrderQuery, OrderStatus, OrderPriority } from '@/api/types'
 
@@ -189,14 +195,40 @@ const statusOptions: OrderStatus[] = ['生产中', '待排产', '已完工', '�
 const priorityOptions: Priority[] = ['紧急', '高', '中', '低']
 const statusTabs = ['全部', '生产中', '待排产', '已完工', '已暂停', '已取消']
 
-// ============ 工单数据：统一从接口获取（mock 模式由 mock adapter 提供） ============
+// ============ 工单数据 ============
+// allOrders 只供统计卡片与 tab 计数使用（需要全量口径）；表格走服务端分页接口。
 const allOrders = ref<WorkOrder[]>([])
+const pageList = ref<WorkOrder[]>([])
+const pageTotal = ref(0)
 const listLoading = ref(false)
 
+/** 全量统计：统计卡片 / tab 计数需要全库口径，与表格分页互不干扰 */
 async function loadOrders(): Promise<void> {
-  listLoading.value = true
   try {
     allOrders.value = await getWorkOrders()
+  } catch {
+    // 保留旧值，错误提示由请求层统一处理
+  }
+}
+
+/** 表格分页：筛选与翻页都交给服务端，本地不再 slice */
+async function loadPage(): Promise<void> {
+  listLoading.value = true
+  try {
+    const q = applied.value
+    const res = await getWorkOrderPage({
+      no: q.no,
+      name: q.name,
+      line: q.line,
+      status: q.status,
+      priority: q.priority,
+      startDate: q.dates[0] ? String(q.dates[0]).slice(0, 10) : undefined,
+      endDate: q.dates[1] ? String(q.dates[1]).slice(0, 10) : undefined,
+      page: page.value,
+      pageSize: pageSize.value,
+    })
+    pageList.value = res.list
+    pageTotal.value = res.total
   } catch {
     // 保留旧值，错误提示由请求层统一处理
   } finally {
@@ -204,7 +236,10 @@ async function loadOrders(): Promise<void> {
   }
 }
 
-onMounted(() => { void loadOrders() })
+onMounted(() => {
+  void loadOrders()
+  void loadPage()
+})
 
 // ============ 导出 / 下载 / 上传 ============
 const exporting = ref(false)
@@ -274,6 +309,7 @@ async function onFileChange(event: Event): Promise<void> {
       content: `导入完成：成功 ${result.success} 条，失败 ${result.fail} 条`,
     })
     void loadOrders()
+    void loadPage()
   } catch {
     loadingHandle?.close()
   } finally {
@@ -315,29 +351,12 @@ function onTab(tab: string) {
   page.value = 1
 }
 
-// ============ 过滤 + 分页 ============
-const filtered = computed(() => {
-  const q = applied.value
-  const from = q.dates[0] ? String(q.dates[0]).slice(0, 10) : ''
-  const to = q.dates[1] ? String(q.dates[1]).slice(0, 10) : ''
-  return allOrders.value.filter((o) => {
-    if (q.no && !o.id.toLowerCase().includes(q.no.toLowerCase())) return false
-    if (q.name && !o.name.toLowerCase().includes(q.name.toLowerCase())) return false
-    if (q.line && o.line !== q.line) return false
-    if (q.status && o.status !== q.status) return false
-    if (q.priority && o.priority !== q.priority) return false
-    if (from && o.planEnd < from) return false
-    if (to && o.planEnd > to) return false
-    return true
-  })
-})
-
+// ============ 分页 ============
 const page = ref(1)
 const pageSize = ref(10)
-const paged = computed(() => {
-  const start = (page.value - 1) * pageSize.value
-  return filtered.value.slice(start, start + pageSize.value)
-})
+
+// 筛选条件或页码变化即重新请求服务端分页；用 watch 统一收敛，避免每个入口重复调用
+watch([applied, page, pageSize], () => { void loadPage() })
 
 // ============ 展示辅助 ============
 // 用 computed 而非一次性取值：接口数据返回后统计卡片要跟着更新
@@ -371,8 +390,17 @@ function priorityColor(p: Priority): string {
   const map: Record<Priority, string> = { 紧急: 'red', 高: 'orange', 中: 'arcoblue', 低: 'gray' }
   return map[p]
 }
+const router = useRouter()
+
+/** 查看 / 编辑跳到独立录入页，用 query 区分模式 */
 function onView(o: WorkOrder) {
-  Message.info(`${o.id} · ${o.name} · 计划 ${o.planEnd} 完工`)
+  void router.push({ name: 'WorkOrderForm', query: { id: o.id, mode: 'view' } })
+}
+function onEdit(o: WorkOrder) {
+  void router.push({ name: 'WorkOrderForm', query: { id: o.id, mode: 'edit' } })
+}
+function onCreate() {
+  void router.push({ name: 'WorkOrderForm' })
 }
 
 const columns = [

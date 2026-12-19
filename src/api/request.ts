@@ -129,6 +129,15 @@ export async function exportFile(url: string, params?: object): Promise<string> 
   return filename
 }
 
+/**
+ * 把附件相对路径解析为可访问地址。
+ * 后端返回 /uploads/...，真实模式下需拼 API 域名（前端与后端不同源），mock 模式原样返回。
+ */
+export function resolveFileUrl(url: string): string {
+  if (!url || /^(https?:|data:|blob:)/i.test(url)) return url
+  return `${baseURL || ''}${url}`
+}
+
 /** 上传文件：FormData + 进度回调 */
 export async function uploadFile<T>(
   url: string,

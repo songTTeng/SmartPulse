@@ -5,7 +5,7 @@
 import { get, post, exportFile, uploadFile } from './request'
 import type {
   DashboardData, HomeRealtime, ProductionOverview,
-  WorkOrder, WorkOrderQuery, WorkOrderImportResult,
+  WorkOrder, WorkOrderQuery, WorkOrderImportResult, WorkOrderPayload, WorkOrderUpdatePayload, Attachment,
   ProductionPlan, PlanQuery, DispatchTask, TaskQuery,
   TaskDispatchPayload, TaskUpdatePayload, TaskStatusPayload,
   Device, DeviceQuery, DevicePayload, DeviceUpdatePayload, DeviceStatusPayload, DeviceMonitor,
@@ -17,6 +17,7 @@ import type {
   MenuManageItem, MenuUpdatePayload, MenuCreatePayload,
   SysRole, SysUser, CurrentUserView, RoleMenuPayload, UserRolePayload,
   LoginPayload, LoginResult, UploadProgressHandler,
+  PageResult, PageParams,
 } from './types'
 
 /** 大屏 / 驾驶舱数据（每次调用返回推进后的最新快照） */
@@ -28,8 +29,21 @@ export const getHomeRealtime = () => get<HomeRealtime>('/home/realtime')
 /** 产线总览数据 */
 export const getProductionOverview = () => get<ProductionOverview>('/production/overview')
 
-/** 工单列表 */
+/** 工单列表（全量，供统计卡片 / tab 计数使用） */
 export const getWorkOrders = () => get<WorkOrder[]>('/workorders')
+
+/** 工单列表分页（服务端筛选 + 翻页，供表格使用） */
+export const getWorkOrderPage = (params: WorkOrderQuery & PageParams) =>
+  get<PageResult<WorkOrder>>('/workorders/page', params)
+
+/** 工单详情（按编号查询单条） */
+export const getWorkOrderApi = (id: string) => get<WorkOrder | null>('/workorders/detail', { id })
+
+/** 新建工单 */
+export const createWorkOrderApi = (payload: WorkOrderPayload) => post<WorkOrder>('/workorders/create', payload)
+
+/** 编辑工单，返回更新后的完整列表 */
+export const updateWorkOrderApi = (payload: WorkOrderUpdatePayload) => post<WorkOrder[]>('/workorders/update', payload)
 
 /** 登录 */
 export const loginApi = (payload: LoginPayload) => post<LoginResult>('/auth/login', payload)
@@ -38,8 +52,12 @@ export const loginApi = (payload: LoginPayload) => post<LoginResult>('/auth/logi
 /** 计划看板列表（含当前有效派发任务编号） */
 export const getPlanBoard = () => get<ProductionPlan[]>('/plan-board')
 
-/** 派发任务列表 */
+/** 派发任务列表（全量，供统计 / 人员负载 / 可用计划使用） */
 export const getDispatchTasks = () => get<DispatchTask[]>('/tasks')
+
+/** 派发任务列表分页（服务端筛选 + 翻页，供表格使用） */
+export const getDispatchTaskPage = (params: TaskQuery & PageParams) =>
+  get<PageResult<DispatchTask>>('/tasks/page', params)
 
 /** 新建派发任务 */
 export const createTaskApi = (payload: TaskDispatchPayload) => post<DispatchTask>('/tasks/create', payload)
@@ -213,6 +231,10 @@ export const downloadWorkOrderTemplate = () => exportFile('/download/template')
 export const importWorkOrders = (file: File, onProgress?: UploadProgressHandler) =>
   uploadFile<WorkOrderImportResult>('/upload/workorders', file, onProgress)
 
+/** 通用文件上传：返回附件元信息，供业务表单（如工单附件）保存 */
+export const uploadAttachment = (file: File, onProgress?: UploadProgressHandler) =>
+  uploadFile<Attachment>('/upload/file', file, onProgress)
+
 // ============ 智能体 ============
 export {
   getAgentSessions, createAgentSession, getAgentMessages, deleteAgentSession, getAgentQuota, streamAgentChat,
@@ -220,6 +242,6 @@ export {
 } from './agent'
 
 /** 底层文件工具：需要自行处理 Blob 或文件名时使用 */
-export { downloadFile, exportFile, uploadFile, parseFilename } from './request'
+export { downloadFile, exportFile, uploadFile, parseFilename, resolveFileUrl } from './request'
 
 export type * from './types'

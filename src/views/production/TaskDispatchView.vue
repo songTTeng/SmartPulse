@@ -7,7 +7,7 @@
         <div class="dt-title">任务派发</div>
         <div class="dt-desc">把生产计划派发给负责人，跟踪接单、执行与完成情况；人员负载按当前任务实时统计。</div>
         <div class="dt-hero-actions">
-          <a-button type="primary" size="small" @click="openCreateFromRoute()">
+          <a-button type="primary" size="small" @click="openCreate()">
             <template #icon><IconBranch /></template>
             新建派发
           </a-button>
@@ -34,7 +34,7 @@
       <div class="dt-section-head">
         <span class="dt-section-title">任务查询</span>
         <span class="dt-section-en">TASK FILTER</span>
-        <span class="dt-query-tip">共 {{ filtered.length }} 条匹配任务</span>
+        <span class="dt-query-tip">共 {{ pageTotal }} 条匹配任务</span>
       </div>
       <div class="dt-query-grid">
         <div class="dt-field">
@@ -78,12 +78,12 @@
         <div class="dt-section-head">
           <span class="dt-section-title">派发任务</span>
           <span class="dt-section-en">DISPATCH LIST</span>
-          <span class="dt-list-total">共 {{ filtered.length }} 条记录</span>
+          <span class="dt-list-total">共 {{ pageTotal }} 条记录</span>
         </div>
         <div class="dt-table">
           <a-table
             :columns="columns"
-            :data="paged"
+            :data="pageList"
             :loading="loading"
             :pagination="false"
             row-key="id"
@@ -121,7 +121,7 @@
           <a-pagination
             v-model:current="page"
             v-model:page-size="pageSize"
-            :total="filtered.length"
+            :total="pageTotal"
             :page-size-options="[10, 20, 50]"
             show-total
             show-jumper
@@ -224,7 +224,8 @@ import { Message, Modal } from '@arco-design/web-vue'
 import { IconRefresh, IconDownload, IconSearch, IconBranch } from '@arco-design/web-vue/es/icon'
 import PageContainer from '@/components/PageContainer.vue'
 import {
-  getPlanBoard, getDispatchTasks, createTaskApi, updateTaskApi, updateTaskStatusApi, exportDispatchTasks,
+  getPlanBoard, getDispatchTasks, getDispatchTaskPage,
+  createTaskApi, updateTaskApi, updateTaskStatusApi, exportDispatchTasks,
 } from '@/api'
 import type {
   ProductionPlan, DispatchTask, TaskStatus, OrderPriority,
@@ -232,16 +233,31 @@ import type {
 
 const route = useRoute()
 const plans = ref<ProductionPlan[]>([])
+// tasks 全量只供统计卡片 / 人员负载 / 可用计划判断；表格走服务端分页接口。
 const tasks = ref<DispatchTask[]>([])
+const pageList = ref<DispatchTask[]>([])
+const pageTotal = ref(0)
 const loading = ref(false)
 const exporting = ref(false)
 
+/** 全量数据：统计、人员负载、可用计划需要全库口径 */
 async function loadData(): Promise<void> {
-  loading.value = true
   try {
     const [planList, taskList] = await Promise.all([getPlanBoard(), getDispatchTasks()])
     plans.value = planList
     tasks.value = taskList
+  } catch {
+    // 保留旧值，错误提示由请求层统一处理
+  }
+}
+
+/** 表格分页：筛选与翻页交给服务端，本地不再 slice */
+async function loadPage(): Promise<void> {
+  loading.value = true
+  try {
+    const res = await getDispatchTaskPage({ ...applied.value, page: page.value, pageSize: pageSize.value })
+    pageList.value = res.list
+    pageTotal.value = res.total
   } catch {
     // 保留旧值，错误提示由请求层统一处理
   } finally {
@@ -250,10 +266,10 @@ async function loadData(): Promise<void> {
 }
 
 onMounted(() => {
-  void loadData().then(() => {
-    // 从计划看板跳转过来时直接打开派发表单
-    openCreateFromRoute()
-  })
+  void loadData()
+  void loadPage()
+  // 从计划看板跳转过来时直接打开派发表单
+  openCreateFromRoute()
 })
 
 // ============ 查询条件 ============
@@ -278,24 +294,12 @@ function onReset(): void {
   onSearch()
 }
 
-const filtered = computed(() => {
-  const q = applied.value
-  const text = q.keyword.trim().toLowerCase()
-  return tasks.value.filter((t) => {
-    if (text && !`${t.id} ${t.title} ${t.planId}`.toLowerCase().includes(text)) return false
-    if (q.assignee && t.assignee !== q.assignee) return false
-    if (q.status && t.status !== q.status) return false
-    if (q.priority && t.priority !== q.priority) return false
-    return true
-  })
-})
-
+// ============ 分页 ============
 const page = ref(1)
 const pageSize = ref(10)
-const paged = computed(() => {
-  const start = (page.value - 1) * pageSize.value
-  return filtered.value.slice(start, start + pageSize.value)
-})
+
+// 筛选条件或页码变化即重新请求服务端分页
+watch([applied, page, pageSize], () => { void loadPage() })
 
 async function onExport(): Promise<void> {
   exporting.value = true
@@ -462,6 +466,7 @@ async function onSubmit(): Promise<void> {
     }
     formVisible.value = false
     await loadData()
+    await loadPage()
   } catch {
     // 错误提示由请求层统一处理
   } finally {
@@ -474,6 +479,7 @@ async function changeStatus(task: DispatchTask, status: TaskStatus): Promise<voi
     await updateTaskStatusApi({ id: task.id, status })
     Message.success(`任务已${status}`)
     await loadData()
+    await loadPage()
   } catch {
     // 错误提示由请求层统一处理
   }

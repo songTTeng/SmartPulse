@@ -7,7 +7,7 @@
  */
 import type {
   DashboardData, HomeRealtime, ProductionOverview,
-  WorkOrder, WorkOrderQuery, OrderStatus, OrderPriority,
+  WorkOrder, WorkOrderQuery, WorkOrderPayload, WorkOrderUpdatePayload, OrderStatus, OrderPriority,
   ProductionPlan, PlanStatus, PlanQuery,
   DispatchTask, TaskStatus, TaskQuery, TaskDispatchPayload, TaskUpdatePayload, TaskStatusPayload,
   Device, DeviceState, DeviceQuery, DevicePayload, DeviceUpdatePayload, DeviceStatusPayload, DeviceMonitor,
@@ -17,8 +17,9 @@ import type {
   QualityCheck, QualityQuery, QualityPayload, QualityUpdatePayload, QualityResultPayload, Traceability, QualityStage,
   SysParam, ParamPayload, DictItem, DictPayload, DictUpdatePayload,
   NoticeSetting, NoticePayload, NoticeUpdatePayload, RolePayload, RoleUpdatePayload,
-  LoginPayload, LoginResult, WorkOrderImportResult,
+  LoginPayload, LoginResult, WorkOrderImportResult, Attachment,
   MenuManageItem, MenuUpdatePayload, MenuCreatePayload,
+  PageParams, PageResult,
 } from '../types'
 import type { MenuItem, MenuOverride } from '../../config/menu'
 import {
@@ -278,7 +279,23 @@ function rnd(): number {
 function pick<T>(arr: T[]): T { return arr[Math.floor(rnd() * arr.length)] }
 function pad4(n: number) { return String(n).padStart(4, '0') }
 
-let orderList: WorkOrder[] | null = null
+/** 通用分页切片：各 mock 分页接口筛选后统一走这里，避免重复 start/total 计算 */
+function paginate<T>(list: T[], q: PageParams): PageResult<T> {
+  const start = (q.page - 1) * q.pageSize
+  return { list: structuredClone(list.slice(start, start + q.pageSize)), total: list.length }
+}
+
+const ORDER_KEY = 'smartpulse-workorders'
+
+function loadOrders(): WorkOrder[] {
+  const raw = localStorage.getItem(ORDER_KEY)
+  return raw ? (JSON.parse(raw) as WorkOrder[]) : buildOrders()
+}
+
+function saveOrders(list: WorkOrder[]): void {
+  localStorage.setItem(ORDER_KEY, JSON.stringify(list))
+}
+
 function buildOrders(): WorkOrder[] {
   const list: WorkOrder[] = []
   for (let i = 1; i <= 66; i++) {
@@ -298,14 +315,86 @@ function buildOrders(): WorkOrder[] {
       priority: pick<OrderPriority>(['紧急', '高', '中', '中', '低']),
       owner: pick(owners),
       planEnd: `2026-12-${pad(1 + Math.floor(rnd() * 29))}`,
+      attachments: [],
     })
   }
   return list
 }
 
 export function fetchWorkOrders(): WorkOrder[] {
-  if (!orderList) orderList = buildOrders()
-  return structuredClone(orderList)
+  return structuredClone(loadOrders())
+}
+
+/** 工单分页：筛选口径与后端 buildWorkOrderWhere 一致，再按 page/pageSize 切片 */
+export function fetchWorkOrderPage(q: WorkOrderQuery & PageParams): PageResult<WorkOrder> {
+  const from = q.startDate ?? ''
+  const to = q.endDate ?? ''
+  const filtered = loadOrders().filter((o) => {
+    if (q.no && !o.id.toLowerCase().includes(q.no.toLowerCase())) return false
+    if (q.name && !o.name.toLowerCase().includes(q.name.toLowerCase())) return false
+    if (q.line && o.line !== q.line) return false
+    if (q.status && o.status !== q.status) return false
+    if (q.priority && o.priority !== q.priority) return false
+    if (from && o.planEnd < from) return false
+    if (to && o.planEnd > to) return false
+    return true
+  })
+  return paginate(filtered, q)
+}
+
+/** 按编号查询单条工单 */
+export function fetchWorkOrder(id: string): WorkOrder | null {
+  return loadOrders().find((o) => o.id === id) ?? null
+}
+
+/** 新建工单：编号 WO-YYYY-NNNN，当年最大序号 +1；进度初始 0 */
+export function createWorkOrder(payload: WorkOrderPayload): WorkOrder {
+  const year = new Date().getFullYear()
+  const prefix = `WO-${year}-`
+  const list = loadOrders()
+  const maxSeq = list.reduce((max, o) => {
+    if (!o.id.startsWith(prefix)) return max
+    const seq = Number(o.id.slice(prefix.length))
+    return Number.isNaN(seq) ? max : Math.max(max, seq)
+  }, 0)
+  const order: WorkOrder = {
+    id: `${prefix}${pad4(maxSeq + 1)}`,
+    name: payload.name.trim(),
+    product: payload.product.trim(),
+    line: payload.line,
+    qty: payload.qty,
+    done: 0,
+    status: payload.status,
+    priority: payload.priority,
+    owner: payload.owner.trim(),
+    planEnd: payload.planEnd,
+    attachments: payload.attachments ?? [],
+  }
+  saveOrders([...list, order])
+  return structuredClone(order)
+}
+
+/** 编辑工单：编号不可改，完成数不得超过计划数 */
+export function updateWorkOrder(payload: WorkOrderUpdatePayload): WorkOrder[] {
+  const list = loadOrders()
+  const index = list.findIndex((o) => o.id === payload.id)
+  if (index < 0) throw new Error('工单不存在')
+  if (payload.done > payload.qty) throw new Error('完成数不能大于计划数量')
+  list[index] = {
+    ...list[index],
+    name: payload.name.trim(),
+    product: payload.product.trim(),
+    line: payload.line,
+    qty: payload.qty,
+    done: payload.done,
+    status: payload.status,
+    priority: payload.priority,
+    owner: payload.owner.trim(),
+    planEnd: payload.planEnd,
+    attachments: payload.attachments ?? list[index].attachments ?? [],
+  }
+  saveOrders(list)
+  return structuredClone(list)
 }
 
 // ============ 登录 ============
@@ -408,6 +497,20 @@ export function importWorkOrders(formData: FormData): WorkOrderImportResult {
   }
 }
 
+/** 通用上传：mock 模式用 blob URL 供预览，返回与真实接口一致的附件结构 */
+export function uploadAttachment(formData: FormData): Attachment {
+  const file = formData.get('file')
+  if (!file || !(file instanceof File)) throw new Error('未获取到上传文件')
+  if (file.size === 0) throw new Error('文件内容为空，请检查后重试')
+  return {
+    uid: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name: file.name,
+    url: URL.createObjectURL(file),
+    size: file.size,
+    mime: file.type || 'application/octet-stream',
+  }
+}
+
 // ============ 计划看板 / 任务派发 ============
 const planLines = ['总装一线', '总装二线', '焊装线', '涂装线', '冲压线', '包装线']
 const pad3 = (n: number) => String(n).padStart(3, '0')
@@ -496,6 +599,19 @@ export function fetchPlans(): ProductionPlan[] {
 
 export function fetchTasks(): DispatchTask[] {
   return structuredClone(loadTasks())
+}
+
+/** 任务分页：筛选口径与后端 buildTaskWhere 一致，再按 page/pageSize 切片 */
+export function fetchTaskPage(q: TaskQuery & PageParams): PageResult<DispatchTask> {
+  const text = q.keyword?.trim().toLowerCase()
+  const filtered = loadTasks().filter((t) => {
+    if (text && !`${t.id} ${t.title} ${t.planId}`.toLowerCase().includes(text)) return false
+    if (q.assignee && t.assignee !== q.assignee) return false
+    if (q.status && t.status !== q.status) return false
+    if (q.priority && t.priority !== q.priority) return false
+    return true
+  })
+  return paginate(filtered, q)
 }
 
 export function createTask(payload: TaskDispatchPayload): DispatchTask {

@@ -79,6 +79,13 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/cockpit/CockpitView.vue'),
         meta: { title: '数据驾驶舱' },
       },
+      // 工单录入页为独立入口：不在左侧菜单显示，由工单管理页的新增/编辑/查看按钮跳转进入
+      {
+        path: 'workorderform',
+        name: 'WorkOrderForm',
+        component: () => import('@/views/production/WorkOrderFormView.vue'),
+        meta: { title: '新增工单' },
+      },
       ...buildMenuRoutes(getPageItems(getEffectiveMenuConfig())),
     ],
   },
@@ -100,8 +107,13 @@ router.beforeEach((to) => {
   }
   // 切换用户后路由表不会重建，直接输入地址仍要按角色拦截
   const allowed = getAllowedMenuKeys()
-  if (allowed && to.name && !['Home', 'Cockpit'].includes(String(to.name)) && !allowed.includes(String(to.name))) {
-    return { name: 'Home' }
+  if (allowed && to.name) {
+    const name = String(to.name)
+    // 录入页不设独立权限，跟随父级「工单管理」；驾驶舱与首页为公共入口
+    const required = name === 'WorkOrderForm' ? 'WorkOrder' : name
+    if (!['Home', 'Cockpit'].includes(name) && !allowed.includes(required)) {
+      return { name: 'Home' }
+    }
   }
   return true
 })
