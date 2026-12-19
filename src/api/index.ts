@@ -213,6 +213,12 @@ export const downloadWorkOrderTemplate = () => exportFile('/download/template')
 export const importWorkOrders = (file: File, onProgress?: UploadProgressHandler) =>
   uploadFile<WorkOrderImportResult>('/upload/workorders', file, onProgress)
 
+// ============ 智能体 ============
+export {
+  getAgentSessions, createAgentSession, getAgentMessages, deleteAgentSession, getAgentQuota, streamAgentChat,
+  type AgentQuota,
+} from './agent'
+
 /** 底层文件工具：需要自行处理 Blob 或文件名时使用 */
 export { downloadFile, exportFile, uploadFile, parseFilename } from './request'
 

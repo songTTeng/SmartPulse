@@ -49,6 +49,7 @@ const defaultRoles: SysRole[] = [
       'Scheduling', 'PlanBoard', 'Dispatch',
       'Device', 'DeviceList', 'DeviceMonitor', 'Maintenance',
       'Energy', 'EnergyOverview', 'EnergyAnalysis',
+      'Agent', 'AgentChat',
     ],
   },
   {
@@ -56,9 +57,10 @@ const defaultRoles: SysRole[] = [
     menuKeys: [
       'Home', 'Quality', 'QualityCheck', 'Traceability',
       'Production', 'ProductionOverview', 'WorkOrder',
+      'Agent', 'AgentChat',
     ],
   },
-  { id: 'operator', name: '操作员', desc: '仅首页与产线总览', menuKeys: ['Home', 'Production', 'ProductionOverview'] },
+  { id: 'operator', name: '操作员', desc: '首页、产线总览与 AI 助手', menuKeys: ['Home', 'Production', 'ProductionOverview', 'Agent', 'AgentChat'] },
 ]
 
 const defaultUsers: SysUser[] = [

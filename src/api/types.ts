@@ -538,3 +538,42 @@ export interface RoleUpdatePayload extends RolePayload { id: string }
 
 /** 角色与用户权限类型定义在 config/permission.ts，这里重导出供页面统一从 @/api 引入 */
 export type { SysRole, SysUser, CurrentUserView, RoleMenuPayload, UserRolePayload } from '../config/permission'
+
+// ============ 智能体 ============
+/** 会话摘要 */
+export interface AgentSession {
+  id: string
+  title: string
+  createdAt: string
+  updatedAt: string
+  messageCount: number
+}
+
+/** 消息角色 */
+export type AgentMessageRole = 'user' | 'assistant' | 'tool'
+
+/** 会话中的一条消息 */
+export interface AgentMessage {
+  id: string
+  sessionId: string
+  role: AgentMessageRole
+  content: string
+  toolName: string | null
+  createdAt: string
+}
+
+/** 联网额度告警：本月用量、总额度 */
+export interface AgentQuotaWarning {
+  message: string
+  used: number
+  quota: number
+}
+
+/** SSE 事件回调：status 提示/tool 查询中/token 文本分片/done 结束/error 错误/quota_warning 额度告警 */
+export interface AgentStreamHandlers {
+  onStatus?: (message: string, tool?: string) => void
+  onToken: (text: string) => void
+  onDone: (sessionId: string) => void
+  onError: (message: string) => void
+  onQuotaWarning?: (warning: AgentQuotaWarning) => void
+}

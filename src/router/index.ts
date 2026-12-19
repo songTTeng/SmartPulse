@@ -36,6 +36,7 @@ const SPECIAL_VIEWS: Record<string, RouteRecordRaw['component']> = {
   NoticeConfig: () => import('@/views/system/NoticeConfigView.vue'),
   QualityCheck: () => import('@/views/quality/QualityCheckView.vue'),
   Traceability: () => import('@/views/quality/TraceabilityView.vue'),
+  AgentChat: () => import('@/views/agent/AgentChatView.vue'),
 }
 
 const PlaceholderView = () => import('@/views/common/ModulePlaceholderView.vue')
