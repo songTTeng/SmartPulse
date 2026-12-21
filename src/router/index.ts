@@ -60,12 +60,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/login/LoginFactoryView.vue'),
     meta: { title: '登录', public: true },
   },
-  {
-    path: '/login-factory',
-    name: 'LoginFactory',
-    component: () => import('@/views/login/LoginFactoryView.vue'),
-    meta: { title: '数字工厂登录', public: true },
-  },
+  { path: '/login-factory', redirect: '/login', meta: { public: true } },
   {
     path: '/',
     name: 'Layout',
