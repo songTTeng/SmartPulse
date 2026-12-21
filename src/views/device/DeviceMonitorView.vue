@@ -27,13 +27,22 @@
         <span class="dm-query-tip">共 {{ filtered.length }} 台在线设备</span>
       </div>
       <div class="dm-query-grid">
-        <a-input v-model="keyword" allow-clear placeholder="设备名称 / 编号" @press-enter="onSearch" />
-        <a-select v-model="query.workshop" allow-clear placeholder="全部车间">
-          <a-option v-for="w in workshops" :key="w" :value="w">{{ w }}</a-option>
-        </a-select>
-        <a-select v-model="query.status" allow-clear placeholder="全部状态">
-          <a-option v-for="s in statusOptions" :key="s" :value="s">{{ s }}</a-option>
-        </a-select>
+        <div class="dm-field">
+          <label class="dm-field-label">关键词</label>
+          <a-input v-model="keyword" allow-clear placeholder="设备名称 / 编号" @press-enter="onSearch" />
+        </div>
+        <div class="dm-field">
+          <label class="dm-field-label">所属车间</label>
+          <a-select v-model="query.workshop" allow-clear placeholder="全部车间">
+            <a-option v-for="w in workshops" :key="w" :value="w">{{ w }}</a-option>
+          </a-select>
+        </div>
+        <div class="dm-field">
+          <label class="dm-field-label">运行状态</label>
+          <a-select v-model="query.status" allow-clear placeholder="全部状态">
+            <a-option v-for="s in statusOptions" :key="s" :value="s">{{ s }}</a-option>
+          </a-select>
+        </div>
         <div class="dm-query-actions">
           <a-button type="primary" @click="onSearch">
             <template #icon><IconSearch /></template>
@@ -186,7 +195,7 @@ function onMaintenance(item: DeviceMonitor['items'][number]): void {
   .dm-hello { font-size: 11px; letter-spacing: 2px; color: var(--cyan); opacity: 0.85; }
   .dm-title { margin-top: 4px; font-size: 24px; font-weight: 700; color: var(--text); letter-spacing: 1px; }
   .dm-desc { margin-top: 6px; font-size: 13px; color: var(--text-dim); }
-  .dm-hero-actions { margin-top: 14px; :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: #04212b; font-weight: 600; } }
+  .dm-hero-actions { margin-top: 14px; :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; } }
   .dm-hero-stats { display: flex; gap: 10px; flex-shrink: 0; }
   .dm-stat {
     min-width: 92px; padding: 10px 14px; border: 1px solid var(--line);
@@ -205,15 +214,17 @@ function onMaintenance(item: DeviceMonitor['items'][number]): void {
 }
 
 .dm-query {
-  padding: 18px 24px;
-  .dm-query-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 12px; align-items: end; }
-  .dm-query-actions { display: flex; gap: 10px; }
+  padding: 20px 24px 22px;
+  .dm-query-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; }
+  .dm-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; .dm-field-label { font-size: 12px; color: var(--text-dim); } }
+  .dm-query-actions { grid-column: 1 / -1; display: flex; gap: 12px; padding-top: 2px; }
   :deep(.arco-input-wrapper), :deep(.arco-select-view) {
     background: var(--bg-stage) !important; border-color: var(--line) !important; color: var(--text) !important;
+    &:hover { border-color: var(--line-strong) !important; }
   }
   :deep(.arco-input), :deep(.arco-select-view-value) { color: var(--text) !important; }
   :deep(.arco-input::placeholder) { color: var(--text-faint) !important; }
-  :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: #04212b; font-weight: 600; }
+  :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; }
 }
 
 .dm-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }

@@ -31,13 +31,22 @@
         <span class="ea-query-tip">数据区间 {{ analysis.labels.length ? `${analysis.labels[0]} ~ ${analysis.labels[analysis.labels.length - 1]}` : '-' }}</span>
       </div>
       <div class="ea-query-grid">
-        <a-range-picker v-model="query.dates" allow-clear style="width: 100%" />
-        <a-select v-model="query.workshop" allow-clear placeholder="全部车间">
-          <a-option v-for="w in workshops" :key="w" :value="w">{{ w }}</a-option>
-        </a-select>
-        <a-select v-model="query.type" allow-clear placeholder="全部能源类型">
-          <a-option v-for="t in types" :key="t" :value="t">{{ t }}</a-option>
-        </a-select>
+        <div class="ea-field">
+          <label class="ea-field-label">统计日期</label>
+          <a-range-picker v-model="query.dates" allow-clear style="width: 100%" />
+        </div>
+        <div class="ea-field">
+          <label class="ea-field-label">所属车间</label>
+          <a-select v-model="query.workshop" allow-clear placeholder="全部车间">
+            <a-option v-for="w in workshops" :key="w" :value="w">{{ w }}</a-option>
+          </a-select>
+        </div>
+        <div class="ea-field">
+          <label class="ea-field-label">能源类型</label>
+          <a-select v-model="query.type" allow-clear placeholder="全部能源类型">
+            <a-option v-for="t in types" :key="t" :value="t">{{ t }}</a-option>
+          </a-select>
+        </div>
         <div class="ea-query-actions">
           <a-button type="primary" @click="onSearch">
             <template #icon><IconSearch /></template>
@@ -221,14 +230,16 @@ async function onExport(): Promise<void> {
 }
 
 .ea-query {
-  padding: 18px 24px;
-  .ea-query-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr auto; gap: 12px; align-items: end; }
-  .ea-query-actions { display: flex; gap: 10px; }
+  padding: 20px 24px 22px;
+  .ea-query-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; }
+  .ea-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; .ea-field-label { font-size: 12px; color: var(--text-dim); } }
+  .ea-query-actions { grid-column: 1 / -1; display: flex; gap: 12px; padding-top: 2px; }
   :deep(.arco-select-view), :deep(.arco-picker) {
     background: var(--bg-stage) !important; border-color: var(--line) !important; color: var(--text) !important;
+    &:hover { border-color: var(--line-strong) !important; }
   }
   :deep(.arco-select-view-value) { color: var(--text) !important; }
-  :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: #04212b; font-weight: 600; }
+  :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; }
 }
 
 // 上下两行共用同一套栅格，保证左右两列边界对齐

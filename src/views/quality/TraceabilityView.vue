@@ -24,16 +24,25 @@
       <div class="tr-section-head">
         <span class="tr-section-title">批次查询</span>
         <span class="tr-section-en">BATCH QUERY</span>
+        <span class="tr-query-tip">按批次回溯全工序链</span>
       </div>
-      <div class="tr-query-bar">
-        <a-input v-model="batch" allow-clear placeholder="输入批次号，如 BATCH-2026-0001" @press-enter="onSearch" />
-        <a-select v-model="selectedBatch" allow-clear placeholder="或从已有批次选择" style="width: 280px">
-          <a-option v-for="b in batchOptions" :key="b" :value="b">{{ b }}</a-option>
-        </a-select>
-        <a-button type="primary" @click="onSearch">
-          <template #icon><IconSearch /></template>
-          追溯
-        </a-button>
+      <div class="tr-query-grid">
+        <div class="tr-field">
+          <label class="tr-field-label">批次号</label>
+          <a-input v-model="batch" allow-clear placeholder="如 BATCH-2026-0001" @press-enter="onSearch" />
+        </div>
+        <div class="tr-field">
+          <label class="tr-field-label">选择批次</label>
+          <a-select v-model="selectedBatch" allow-clear placeholder="或从已有批次选择">
+            <a-option v-for="b in batchOptions" :key="b" :value="b">{{ b }}</a-option>
+          </a-select>
+        </div>
+        <div class="tr-query-actions">
+          <a-button type="primary" @click="onSearch">
+            <template #icon><IconSearch /></template>
+            追溯查询
+          </a-button>
+        </div>
       </div>
     </div>
 
@@ -160,7 +169,7 @@ onMounted(async () => {
   .tr-hello { font-size: 11px; letter-spacing: 2px; color: var(--cyan); opacity: 0.85; }
   .tr-title { margin-top: 4px; font-size: 24px; font-weight: 700; color: var(--text); }
   .tr-desc { margin-top: 6px; font-size: 13px; color: var(--text-dim); }
-  .tr-hero-actions { margin-top: 14px; :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: #04212b; font-weight: 600; } }
+  .tr-hero-actions { margin-top: 14px; :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; } }
   .tr-hero-stats { display: flex; gap: 10px; flex-shrink: 0; }
   .tr-stat {
     min-width: 104px; padding: 10px 14px; text-align: center;
@@ -172,15 +181,27 @@ onMounted(async () => {
     }
   }
 }
-.tr-query, .tr-info, .tr-flow, .tr-checks { padding: 16px 20px; }
+.tr-query { padding: 20px 24px 22px; }
+.tr-info, .tr-flow, .tr-checks { padding: 16px 20px; }
+.tr-query {
+  .tr-query-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+  .tr-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; .tr-field-label { font-size: 12px; color: var(--text-dim); } }
+  .tr-query-actions { grid-column: 1 / -1; display: flex; gap: 12px; padding-top: 2px; }
+  :deep(.arco-input-wrapper), :deep(.arco-select-view) {
+    background: var(--bg-stage) !important; border-color: var(--line) !important; color: var(--text) !important;
+    &:hover { border-color: var(--line-strong) !important; }
+  }
+  :deep(.arco-input), :deep(.arco-select-view-value) { color: var(--text) !important; }
+  :deep(.arco-input::placeholder) { color: var(--text-faint) !important; }
+  :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; }
+}
 .tr-section-head {
   display: flex; align-items: center; gap: 12px; padding-bottom: 12px; margin-bottom: 14px;
   border-bottom: 1px solid var(--line);
-  .tr-section-title { font-size: 15px; font-weight: 600; color: var(--text); }
+  .tr-section-title { font-size: 16px; font-weight: 600; color: var(--text); }
   .tr-section-en { font-size: 11px; letter-spacing: 1px; color: var(--text-faint); }
-  .tr-checks-count { margin-left: auto; font-size: 11px; color: var(--text-dim); }
+  .tr-query-tip, .tr-checks-count { margin-left: auto; font-size: 12px; color: var(--text-dim); }
 }
-.tr-query-bar { display: flex; gap: 12px; align-items: center; }
 .tr-info { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
 .tr-info-item { display: flex; flex-direction: column; gap: 6px; span { font-size: 11px; color: var(--text-dim); } b { font-size: 14px; color: var(--text); } }
 .tr-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); gap: 16px; align-items: start; }

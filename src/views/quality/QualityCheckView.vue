@@ -35,16 +35,28 @@
         <span class="qc-query-tip">共 {{ filtered.length }} 条记录</span>
       </div>
       <div class="qc-query-grid">
-        <a-input v-model="keyword" allow-clear placeholder="批次 / 产品 / 工单号" @press-enter="onSearch" />
-        <a-select v-model="query.result" allow-clear placeholder="全部判定">
-          <a-option v-for="r in results" :key="r" :value="r">{{ r }}</a-option>
-        </a-select>
-        <a-select v-model="query.stage" allow-clear placeholder="全部工序">
-          <a-option v-for="s in stages" :key="s" :value="s">{{ s }}</a-option>
-        </a-select>
-        <a-select v-model="query.line" allow-clear placeholder="全部产线">
-          <a-option v-for="l in lines" :key="l" :value="l">{{ l }}</a-option>
-        </a-select>
+        <div class="qc-field">
+          <label class="qc-field-label">关键词</label>
+          <a-input v-model="keyword" allow-clear placeholder="批次 / 产品 / 工单号" @press-enter="onSearch" />
+        </div>
+        <div class="qc-field">
+          <label class="qc-field-label">判定结果</label>
+          <a-select v-model="query.result" allow-clear placeholder="全部判定">
+            <a-option v-for="r in results" :key="r" :value="r">{{ r }}</a-option>
+          </a-select>
+        </div>
+        <div class="qc-field">
+          <label class="qc-field-label">工序</label>
+          <a-select v-model="query.stage" allow-clear placeholder="全部工序">
+            <a-option v-for="s in stages" :key="s" :value="s">{{ s }}</a-option>
+          </a-select>
+        </div>
+        <div class="qc-field">
+          <label class="qc-field-label">所属产线</label>
+          <a-select v-model="query.line" allow-clear placeholder="全部产线">
+            <a-option v-for="l in lines" :key="l" :value="l">{{ l }}</a-option>
+          </a-select>
+        </div>
         <div class="qc-query-actions">
           <a-button type="primary" @click="onSearch">
             <template #icon><IconSearch /></template>
@@ -305,7 +317,7 @@ onMounted(loadData)
   .qc-desc { margin-top: 6px; font-size: 13px; color: var(--text-dim); }
   .qc-hero-actions {
     display: flex; gap: 10px; margin-top: 14px;
-    :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: #04212b; font-weight: 600; }
+    :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; }
     :deep(.arco-btn:not(.arco-btn-primary)) { border-color: var(--line); background: var(--bg-stage); color: var(--text-dim); }
   }
   .qc-hero-stats { display: flex; gap: 10px; flex-shrink: 0; }
@@ -327,9 +339,20 @@ onMounted(loadData)
   .qc-section-en { font-size: 11px; letter-spacing: 1px; color: var(--text-faint); }
   .qc-query-tip { margin-left: auto; font-size: 11px; color: var(--text-dim); }
 }
-.qc-query, .qc-list { padding: 16px 20px; }
-.qc-query-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: center; }
-.qc-query-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.qc-query { padding: 20px 24px 22px; }
+.qc-list { padding: 16px 20px; }
+.qc-query-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 20px; }
+.qc-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; .qc-field-label { font-size: 12px; color: var(--text-dim); } }
+.qc-query-actions { grid-column: 1 / -1; display: flex; gap: 12px; padding-top: 2px; }
+.qc-query {
+  :deep(.arco-input-wrapper), :deep(.arco-select-view) {
+    background: var(--bg-stage) !important; border-color: var(--line) !important; color: var(--text) !important;
+    &:hover { border-color: var(--line-strong) !important; }
+  }
+  :deep(.arco-input), :deep(.arco-select-view-value) { color: var(--text) !important; }
+  :deep(.arco-input::placeholder) { color: var(--text-faint) !important; }
+  :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; }
+}
 .qc-defect { color: var(--red, var(--orange)); }
 .qc-pager { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; font-size: 12px; color: var(--text-dim); }
 .qc-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

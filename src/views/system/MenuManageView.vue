@@ -20,28 +20,39 @@
 
       <!-- 查询 -->
       <div class="mm-query panel">
+        <div class="mm-section-head">
+          <span class="mm-section-title">菜单查询</span>
+          <span class="mm-section-en">MENU FILTER</span>
+          <span class="mm-query-tip">共 {{ filtered.length }} 条菜单</span>
+        </div>
         <div class="mm-query-grid">
           <div class="mm-field">
-            <label>菜单名称 / 标识</label>
+            <label class="mm-field-label">菜单名称 / 标识</label>
             <a-input v-model="query.keyword" allow-clear placeholder="搜索菜单" />
           </div>
           <div class="mm-field">
-            <label>菜单类型</label>
+            <label class="mm-field-label">菜单类型</label>
             <a-select v-model="query.type" allow-clear placeholder="全部类型">
               <a-option value="group">分组</a-option>
               <a-option value="item">页面</a-option>
             </a-select>
           </div>
           <div class="mm-field">
-            <label>状态</label>
+            <label class="mm-field-label">状态</label>
             <a-select v-model="query.enabled" allow-clear placeholder="全部状态">
               <a-option :value="true">启用</a-option>
               <a-option :value="false">停用</a-option>
             </a-select>
           </div>
           <div class="mm-query-actions">
-            <a-button type="primary" @click="onSearch">查询</a-button>
-            <a-button @click="onReset">重置</a-button>
+            <a-button type="primary" @click="onSearch">
+              <template #icon><IconSearch /></template>
+              查询
+            </a-button>
+            <a-button @click="onReset">
+              <template #icon><IconRefresh /></template>
+              重置
+            </a-button>
             <a-button type="outline" @click="onCreate">新增菜单</a-button>
             <a-button :loading="resetting" @click="onResetDefault">恢复默认配置</a-button>
           </div>
@@ -172,7 +183,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Message } from '@arco-design/web-vue'
-import { IconDown, IconRight } from '@arco-design/web-vue/es/icon'
+import { IconDown, IconRight, IconSearch, IconRefresh } from '@arco-design/web-vue/es/icon'
 import PageContainer from '@/components/PageContainer.vue'
 import { getMenus, updateMenuApi, reorderMenus, resetMenus, createMenuApi } from '@/api'
 import type { MenuManageItem, MenuUpdatePayload, MenuCreatePayload } from '@/api/types'
@@ -432,6 +443,24 @@ const columns = [
   }
 }
 
+.mm-section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+
+  .mm-section-title { font-size: 16px; font-weight: 600; color: var(--text); }
+  .mm-section-en { font-size: 11px; letter-spacing: 1px; color: var(--text-faint); }
+  .mm-query-tip, .mm-list-total {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--text-dim);
+    b { color: var(--cyan); font-family: var(--font-num); }
+  }
+}
+
 .mm-query {
   padding: 20px 24px 22px;
 
@@ -446,7 +475,7 @@ const columns = [
     gap: 8px;
     min-width: 0;
 
-    label { font-size: 12px; color: var(--text-dim); }
+    .mm-field-label { font-size: 12px; color: var(--text-dim); }
   }
   .mm-query-actions {
     grid-column: 1 / -1;
@@ -458,6 +487,7 @@ const columns = [
     background: var(--bg-stage) !important;
     border-color: var(--line) !important;
     color: var(--text) !important;
+    &:hover { border-color: var(--line-strong) !important; }
   }
   :deep(.arco-input),
   :deep(.arco-select-view-value) { color: var(--text) !important; }
@@ -465,7 +495,7 @@ const columns = [
   :deep(.arco-btn-primary) {
     background: var(--cyan);
     border-color: var(--cyan);
-    color: #04212b;
+    color: var(--bg-deep);
     font-weight: 600;
   }
 }

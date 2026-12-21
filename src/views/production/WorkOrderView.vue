@@ -565,7 +565,7 @@ const columns = [
   :deep(.arco-btn-primary) {
     background: var(--cyan);
     border-color: var(--cyan);
-    color: #04212b;
+    color: var(--bg-deep);
     font-weight: 600;
   }
 }

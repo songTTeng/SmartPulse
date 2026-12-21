@@ -368,7 +368,7 @@ const columns = [
   min-width: 0;
 
   .um-permission-hint { font-size: 12px; color: var(--text-dim); }
-  :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: #04212b; font-weight: 600; }
+  :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; }
   :deep(.arco-tree-node-title) { color: var(--text); }
   :deep(.arco-tree-node:hover .arco-tree-node-title) { color: var(--cyan); }
   :deep(.arco-tree-node) { color: var(--text); }

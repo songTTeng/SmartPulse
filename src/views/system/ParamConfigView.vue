@@ -213,7 +213,7 @@ onMounted(loadData)
   .pc-hello { font-size: 11px; letter-spacing: 2px; color: var(--cyan); opacity: 0.85; }
   .pc-title { margin-top: 4px; font-size: 24px; font-weight: 700; color: var(--text); }
   .pc-desc { margin-top: 6px; font-size: 13px; color: var(--text-dim); }
-  .pc-hero-actions { display: flex; gap: 10px; margin-top: 14px; :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: #04212b; font-weight: 600; } }
+  .pc-hero-actions { display: flex; gap: 10px; margin-top: 14px; :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; } }
   .pc-hero-stats { display: flex; gap: 10px; flex-shrink: 0; }
   .pc-stat {
     min-width: 92px; padding: 10px 14px; text-align: center;

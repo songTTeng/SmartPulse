@@ -368,7 +368,7 @@ async function onExport(): Promise<void> {
   .dl-desc { margin-top: 6px; font-size: 13px; color: var(--text-dim); }
   .dl-hero-actions {
     display: flex; gap: 10px; margin-top: 14px;
-    :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: #04212b; font-weight: 600; }
+    :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; }
     :deep(.arco-btn:not(.arco-btn-primary)) { border-color: var(--line); background: var(--bg-stage); color: var(--text-dim); }
   }
   .dl-hero-stats { display: flex; gap: 10px; flex-shrink: 0; }
@@ -395,10 +395,11 @@ async function onExport(): Promise<void> {
   .dl-query-actions { grid-column: 1 / -1; display: flex; gap: 12px; }
   :deep(.arco-input-wrapper), :deep(.arco-select-view) {
     background: var(--bg-stage) !important; border-color: var(--line) !important; color: var(--text) !important;
+    &:hover { border-color: var(--line-strong) !important; }
   }
   :deep(.arco-input), :deep(.arco-select-view-value) { color: var(--text) !important; }
   :deep(.arco-input::placeholder) { color: var(--text-faint) !important; }
-  :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: #04212b; font-weight: 600; }
+  :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; }
 }
 
 .dl-list {
@@ -427,7 +428,7 @@ async function onExport(): Promise<void> {
 }
 .dl-modal-footer {
   display: flex; justify-content: flex-end; gap: 12px;
-  :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: #04212b; font-weight: 600; }
+  :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; }
 }
 
 @media (max-width: 1280px) { .dl-query-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

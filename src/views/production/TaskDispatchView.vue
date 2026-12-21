@@ -568,7 +568,7 @@ const detailRows = computed(() => {
     :deep(.arco-btn-primary) {
       background: var(--cyan);
       border-color: var(--cyan);
-      color: #04212b;
+      color: var(--bg-deep);
       font-weight: 600;
     }
     :deep(.arco-btn:not(.arco-btn-primary)) {
@@ -660,6 +660,7 @@ const detailRows = computed(() => {
     background: var(--bg-stage) !important;
     border-color: var(--line) !important;
     color: var(--text) !important;
+    &:hover { border-color: var(--line-strong) !important; }
   }
   :deep(.arco-input),
   :deep(.arco-select-view-value) {
@@ -671,7 +672,7 @@ const detailRows = computed(() => {
   :deep(.arco-btn-primary) {
     background: var(--cyan);
     border-color: var(--cyan);
-    color: #04212b;
+    color: var(--bg-deep);
     font-weight: 600;
   }
 }
@@ -849,7 +850,7 @@ const detailRows = computed(() => {
   :deep(.arco-btn-primary) {
     background: var(--cyan);
     border-color: var(--cyan);
-    color: #04212b;
+    color: var(--bg-deep);
     font-weight: 600;
   }
 }

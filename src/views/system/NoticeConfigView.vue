@@ -182,7 +182,7 @@ onMounted(loadData)
   .nc-hello { font-size: 11px; letter-spacing: 2px; color: var(--cyan); opacity: 0.85; }
   .nc-title { margin-top: 4px; font-size: 24px; font-weight: 700; color: var(--text); }
   .nc-desc { margin-top: 6px; font-size: 13px; color: var(--text-dim); }
-  .nc-hero-actions { display: flex; gap: 10px; margin-top: 14px; :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: #04212b; font-weight: 600; } }
+  .nc-hero-actions { display: flex; gap: 10px; margin-top: 14px; :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; } }
   .nc-hero-stats { display: flex; gap: 10px; flex-shrink: 0; }
   .nc-stat {
     min-width: 104px; padding: 10px 14px; text-align: center;

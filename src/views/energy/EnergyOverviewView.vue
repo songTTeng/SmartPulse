@@ -177,7 +177,7 @@ async function onExport(): Promise<void> {
   .eo-desc { margin-top: 6px; font-size: 13px; color: var(--text-dim); }
   .eo-hero-actions {
     display: flex; gap: 10px; margin-top: 14px;
-    :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: #04212b; font-weight: 600; }
+    :deep(.arco-btn-primary) { background: var(--cyan); border-color: var(--cyan); color: var(--bg-deep); font-weight: 600; }
     :deep(.arco-btn:not(.arco-btn-primary)) { border-color: var(--line); background: var(--bg-stage); color: var(--text-dim); }
   }
   .eo-kpis { display: flex; gap: 10px; flex-shrink: 0; }

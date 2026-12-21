@@ -1815,3 +1815,86 @@ html.theme-light {
     .ring-ticks { opacity: 0.5; }
   }
 }
+
+/* ============ Arco 表格统一跟随配置背景色 ============
+ * Arco 默认表头/单元格是写死的中性灰（--color-neutral-2 / --color-bg-2），
+ * 不随全局背景色配置变化，导致深色配置下表格发灰、与面板蓝色割裂。
+ * 这里统一改为透明 + 主题变量，让表头/行/边框都跟随当前配置色。
+ * 已有页面内的 :deep() 规则优先级更高，不受影响；驾驶舱不用表格，天然隔离。
+ */
+.arco-table {
+  background: transparent !important;
+  color: var(--text) !important;
+  border-color: var(--line) !important;
+
+  .arco-table-th {
+    background: var(--bg-stage) !important;
+    color: var(--text-dim) !important;
+    border-color: var(--line) !important;
+    font-size: 12px;
+  }
+  .arco-table-td {
+    background: transparent !important;
+    color: var(--text) !important;
+    border-color: var(--line) !important;
+    font-size: 13px;
+  }
+  .arco-table-tr:hover .arco-table-td {
+    background: var(--menu-hover-bg) !important;
+  }
+  .arco-table-container { border-color: var(--line) !important; }
+}
+
+/* ============ Arco 弹窗/表单控件统一跟随配置背景色 ============
+ * Arco 弹窗背景是写死的 --color-bg-3（深色档中性灰 #2a2a2b），输入框是固定
+ * rgba(255,255,255,.08)，都不随全局背景色配置变化。这里统一改为主题变量，
+ * 让弹窗面板、分隔线、输入框/下拉/文本域都跟随当前配置色，深浅档自动切换。
+ * 主色按钮（确定）与开关保持 Arco 原样，仅改背景类颜色。
+ */
+.arco-modal {
+  background: var(--bg-panel-solid) !important;
+  color: var(--text) !important;
+
+  .arco-modal-header,
+  .arco-modal-footer {
+    border-color: var(--line) !important;
+  }
+  .arco-modal-header .arco-modal-title { color: var(--text) !important; }
+  .arco-modal-body { color: var(--text) !important; }
+
+  // 输入框 / 下拉 / 文本域 / 数字输入：背景与边框跟随主题
+  .arco-input-wrapper,
+  .arco-select-view,
+  .arco-textarea-wrapper,
+  .arco-input-number {
+    background: var(--bg-stage) !important;
+    border-color: var(--line) !important;
+    color: var(--text) !important;
+    input, textarea { color: var(--text) !important; }
+  }
+  .arco-input-wrapper:hover,
+  .arco-select-view:hover,
+  .arco-textarea-wrapper:hover { border-color: var(--line-strong) !important; }
+  .arco-form-item-label,
+  .arco-form-item-label-col { color: var(--text) !important; }
+  .arco-form-item-extra,
+  .arco-form-item-help { color: var(--text-dim) !important; }
+  .arco-icon-close { color: var(--text-dim) !important; }
+}
+
+/* ============ 主按钮全局统一：青底 + 对比文字 ============
+ * 各页面只在 hero 区用 :deep() 覆盖了主按钮，查询区等其它 primary 按钮
+ * 漏掉就回退成 Arco 默认蓝，导致同一项目里"查询"按钮样式不一致。
+ * 这里做全局兜底，让所有主按钮统一为青色主题；文字用 --bg-deep，
+ * 浅色档近白、深色档近黑，在青蓝按钮上始终有对比。
+ */
+.arco-btn-primary {
+  background: var(--cyan) !important;
+  border-color: var(--cyan) !important;
+  color: var(--bg-deep) !important;
+  font-weight: 600;
+}
+.arco-btn-primary.arco-btn-disabled,
+.arco-btn-primary.arco-btn-loading {
+  opacity: 0.55;
+}

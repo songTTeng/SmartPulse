@@ -425,6 +425,7 @@ function onDispatch(plan: ProductionPlan): void {
     background: var(--bg-stage) !important;
     border-color: var(--line) !important;
     color: var(--text) !important;
+    &:hover { border-color: var(--line-strong) !important; }
   }
   :deep(.arco-input),
   :deep(.arco-select-view-value) {
@@ -436,7 +437,7 @@ function onDispatch(plan: ProductionPlan): void {
   :deep(.arco-btn-primary) {
     background: var(--cyan);
     border-color: var(--cyan);
-    color: #04212b;
+    color: var(--bg-deep);
     font-weight: 600;
   }
 }
