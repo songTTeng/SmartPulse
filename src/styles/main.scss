@@ -1012,8 +1012,8 @@ button {
 .cockpit-root {
   /* 固定深色大屏：本地 CSS 变量覆盖根变量，切换全局背景色时驾驶舱保持不变 */
   --bg-deep: #030a14;
-  --bg-panel: #111721;
-  --bg-glow: #2e343c;
+  --bg-panel: #0b1c33;
+  --bg-glow: #0d2c4d;
   --bg-panel-solid: #07182c;
   --bg-panel-a: rgba(9, 29, 58, 0.86);
   --bg-panel-b: rgba(5, 17, 33, 0.72);
@@ -1044,9 +1044,9 @@ button {
     inset: 0;
     overflow: hidden;
     background:
-      radial-gradient(ellipse 60% 50% at 50% 42%, var(--bg-glow), transparent 70%),
-      radial-gradient(ellipse 40% 40% at 8% 90%, var(--bg-panel), transparent 70%),
-      radial-gradient(ellipse 40% 40% at 92% 8%, var(--bg-panel), transparent 70%),
+      radial-gradient(ellipse 85% 75% at 50% 45%, var(--bg-glow), transparent 85%),
+      radial-gradient(ellipse 60% 60% at 8% 90%, var(--bg-panel), transparent 80%),
+      radial-gradient(ellipse 60% 60% at 92% 8%, var(--bg-panel), transparent 80%),
       var(--bg-deep);
 
     &::before {
@@ -1519,33 +1519,11 @@ button {
   position: relative;
   flex: 1;
   min-height: 0;
-  border: 1px solid rgba(55, 160, 210, 0.14);
+  border: 1px solid rgba(55, 160, 210, 0.08);
   background:
     radial-gradient(ellipse 50% 45% at 50% 50%, var(--bg-glow-quiet), transparent 75%),
     var(--bg-stage);
   overflow: hidden;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    width: 40px;
-    height: 40px;
-    pointer-events: none;
-    z-index: 3;
-  }
-  &::before {
-    top: 0;
-    left: 0;
-    border-top: 2px solid var(--cyan);
-    border-left: 2px solid var(--cyan);
-  }
-  &::after {
-    bottom: 0;
-    right: 0;
-    border-bottom: 2px solid var(--cyan);
-    border-right: 2px solid var(--cyan);
-  }
 
   .stage-hud {
     position: absolute;

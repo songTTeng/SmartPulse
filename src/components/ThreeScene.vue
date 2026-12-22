@@ -53,9 +53,9 @@ const stage = ref<HTMLDivElement | null>(null)
 const container = ref<HTMLDivElement | null>(null)
 const ready = ref(false)
 
-/** 驾驶舱青蓝主色 */
+/** 驾驶舱深蓝主色（与两侧面板 --bg-panel-a 色相统一） */
 const C = {
-  bg: 0x041018,
+  bg: 0x06152b,
   grid: 0x1a4d62,
   deckSide: 0x0c1c28,
   neon: 0x2ce3ff,
@@ -244,11 +244,11 @@ function makeSkyTexture(): THREE.CanvasTexture {
   cv.height = 256
   const g = cv.getContext('2d')!
   const grd = g.createLinearGradient(0, 0, 0, 256)
-  grd.addColorStop(0, '#01060c')
-  grd.addColorStop(0.38, '#041018')
-  grd.addColorStop(0.68, '#072433')
-  grd.addColorStop(0.86, '#0a3344')
-  grd.addColorStop(1, '#061820')
+  grd.addColorStop(0, '#020814')
+  grd.addColorStop(0.38, '#06152b')
+  grd.addColorStop(0.68, '#0a2447')
+  grd.addColorStop(0.86, '#0e3058')
+  grd.addColorStop(1, '#071a33')
   g.fillStyle = grd
   g.fillRect(0, 0, 32, 256)
   return canvasTex(cv)
@@ -1560,7 +1560,7 @@ onBeforeUnmount(dispose)
   height: 100%;
   overflow: hidden;
   cursor: crosshair;
-  background: #041018;
+  background: #06152b;
 }
 
 .three-host {
@@ -1585,8 +1585,8 @@ onBeforeUnmount(dispose)
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 72% 64% at 50% 46%, transparent 42%, rgba(2, 8, 14, 0.55) 100%),
-    linear-gradient(180deg, rgba(4, 16, 24, 0.28), transparent 18%, transparent 78%, rgba(3, 10, 16, 0.42));
+    radial-gradient(ellipse 72% 64% at 50% 46%, transparent 42%, rgba(2, 7, 18, 0.55) 100%),
+    linear-gradient(180deg, rgba(5, 18, 38, 0.28), transparent 18%, transparent 78%, rgba(3, 10, 24, 0.42));
 }
 
 .fx-horizon {
@@ -1630,15 +1630,15 @@ onBeforeUnmount(dispose)
 
 .fx-corner {
   position: absolute;
-  width: 22px;
-  height: 22px;
-  border: 0 solid rgba(44, 227, 255, 0.85);
-  filter: drop-shadow(0 0 6px rgba(44, 227, 255, 0.55));
+  width: 14px;
+  height: 14px;
+  border: 0 solid var(--cyan);
+  pointer-events: none;
 
-  &.tl { top: 10px; left: 10px; border-top-width: 2px; border-left-width: 2px; }
-  &.tr { top: 10px; right: 10px; border-top-width: 2px; border-right-width: 2px; }
-  &.bl { bottom: 10px; left: 10px; border-bottom-width: 2px; border-left-width: 2px; }
-  &.br { bottom: 10px; right: 10px; border-bottom-width: 2px; border-right-width: 2px; }
+  &.tl { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; }
+  &.tr { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; }
+  &.bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
+  &.br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
 }
 
 .fx-pulse {
@@ -1662,7 +1662,7 @@ onBeforeUnmount(dispose)
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(ellipse 50% 40% at 50% 48%, rgba(8, 32, 46, 0.72), rgba(3, 10, 16, 0.92));
+  background: radial-gradient(ellipse 50% 40% at 50% 48%, rgba(9, 30, 58, 0.72), rgba(3, 10, 22, 0.92));
   pointer-events: none;
 }
 
