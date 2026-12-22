@@ -73,7 +73,7 @@
 
           <section class="screen-center">
             <div class="stage-wrap">
-              <ThreeScene />
+              <ThreeScene :view="viewMode" :show-top-data="showTopData" />
               <div class="stage-hud">
                 <div class="stage-caption">
                   <div class="caption-title">车间产线数字孪生 · 实时态势</div>
@@ -92,6 +92,11 @@
                 </div>
                 <div class="stage-tip">移动鼠标切换视角 · 数据每 2.6 秒刷新</div>
               </div>
+              <StageControls
+                v-model:view="viewMode"
+                v-model:showTopData="showTopData"
+                v-model:position="controlsPosition"
+              />
             </div>
 
             <div class="ticker">
@@ -153,6 +158,8 @@ import { useRouter } from 'vue-router'
 import PanelBox from '@/components/PanelBox.vue'
 import EChart from '@/components/EChart.vue'
 import ThreeScene from '@/components/ThreeScene.vue'
+import StageControls from '@/components/StageControls.vue'
+import type { ControlsPosition, ViewMode } from '@/types/stage'
 import { useScreenScale } from '@/composables/useScreenScale'
 import { useDashboardData } from '@/composables/useDashboardData'
 import type { Metric } from '@/composables/useDashboardData'
@@ -171,6 +178,11 @@ const CORNERS = ['tl', 'tr', 'bl', 'br']
 
 const { scale, offsetX, canvasHeight } = useScreenScale(screenRoot, 1920, 1080)
 const { data, now } = useDashboardData()
+
+// 中间 3D 区域的单一状态源：机位、顶部数据显隐、控制条停靠位置
+const viewMode = ref<ViewMode>('overview')
+const showTopData = ref(true)
+const controlsPosition = ref<ControlsPosition>('bottom')
 
 const dateText = computed(() => {
   const value = now.value

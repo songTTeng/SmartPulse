@@ -31,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as THREE from 'three'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
@@ -42,6 +42,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import type { ViewMode } from '@/types/stage'
+
+const props = withDefaults(defineProps<{
+  view?: ViewMode
+  showTopData?: boolean
+}>(), { view: 'overview', showTopData: true })
 
 const stage = ref<HTMLDivElement | null>(null)
 const container = ref<HTMLDivElement | null>(null)
@@ -91,6 +97,7 @@ let renderer: THREE.WebGLRenderer | null = null
 let scene: THREE.Scene | null = null
 let camera: THREE.PerspectiveCamera | null = null
 let park: ParkGroup | null = null
+let holoLayer: THREE.Group | null = null
 let resizeObserver: ResizeObserver | null = null
 let frameId = 0
 let clock: THREE.Clock | null = null
@@ -108,6 +115,8 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 
 /** 低俯角透视；竖向舞台按 aspect 拉远机位 */
 const CAM_BASE = new THREE.Vector3(-28, 23.5, 44)
+/** 低机位：压低俯角并贴近产线，突出设备立面 */
+const CAM_LOW = new THREE.Vector3(-25, 10.5, 38)
 const CAM_TARGET = new THREE.Vector3(0, 1.6, 0)
 const CAM_FOV = 34
 let camFit = 1
@@ -1279,6 +1288,9 @@ function createPark(): ParkGroup {
     particles.position.y = Math.sin(time * 0.35) * 0.4
   }
 
+  // 全息数据牌整组对外暴露，供「顶部数据」开关显隐
+  holoLayer = holoRoot
+
   return park
 }
 
@@ -1308,13 +1320,23 @@ function animate() {
   if (camera) {
     intro = Math.min(1, intro + delta * (reduceMotion ? 4 : 0.55))
     const ease = 1 - (1 - intro) ** 3
-    const orbit = reduceMotion ? 0 : elapsed * 0.07
-    const driftX = Math.sin(orbit) * 2.6
-    const driftZ = Math.cos(orbit * 0.85) * 1.8
-    const start = 1.22 - ease * 0.22
-    const targetX = CAM_BASE.x * camFit * start + driftX - pointer.x * 2.6
-    const targetY = CAM_BASE.y * camFit * start + pointer.y * 2.0
-    const targetZ = CAM_BASE.z * camFit * start + driftZ
+    const fit = camFit * (1.22 - ease * 0.22)
+    const base = props.view === 'low' ? CAM_LOW : CAM_BASE
+    let bx = base.x
+    let bz = base.z
+    if (props.view === 'orbit' && !reduceMotion) {
+      // 自动环绕：沿基准机位的水平半径匀速绕场
+      const radius = Math.hypot(base.x, base.z)
+      const angle = Math.atan2(base.x, base.z) + elapsed * 0.12
+      bx = Math.sin(angle) * radius
+      bz = Math.cos(angle) * radius
+    } else if (!reduceMotion) {
+      bx += Math.sin(elapsed * 0.07) * 2.6
+      bz += Math.cos(elapsed * 0.07 * 0.85) * 1.8
+    }
+    const targetX = bx * fit - pointer.x * 2.6
+    const targetY = base.y * fit + pointer.y * 2.0
+    const targetZ = bz * fit
     camera.position.x += (targetX - camera.position.x) * 0.04
     camera.position.y += (targetY - camera.position.y) * 0.04
     camera.position.z += (targetZ - camera.position.z) * 0.04
@@ -1417,6 +1439,7 @@ function dispose() {
     disposePark(park)
     scene?.remove(park)
     park = null
+    holoLayer = null
   }
   gtaoPass?.dispose()
   composer?.dispose()
@@ -1473,6 +1496,7 @@ onMounted(() => {
 
   park = createPark()
   scene.add(park)
+  if (holoLayer) holoLayer.visible = props.showTopData
 
   composer = new EffectComposer(renderer)
   composer.addPass(new RenderPass(scene, camera))
@@ -1520,6 +1544,10 @@ onMounted(() => {
   resize()
   animate()
   loadArtAssets()
+})
+
+watch(() => props.showTopData, (visible) => {
+  if (holoLayer) holoLayer.visible = visible
 })
 
 onBeforeUnmount(dispose)
